@@ -3,10 +3,10 @@
 import argparse
 import csv
 import math
-from collections import deque
 from dataclasses import dataclass
 from pathlib import Path
 
+import numpy as np
 import pygame
 
 SOLAR_NAMES = ("Sun", "Mercury", "Venus", "Earth", "Mars",
@@ -16,6 +16,9 @@ SOLAR_COLORS = (
     (235, 110, 75), (220, 180, 145), (230, 210, 155), (130, 225, 225),
     (95, 135, 255),
 )
+TRAIL_LENGTH = 80
+HEADER = ["step", "time", "id", "mass", "radius", "x", "y"]
+LEGACY_HEADER = ["step", "time", "id", "mass", "x", "y"]
 
 
 @dataclass(frozen=True)
@@ -24,6 +27,7 @@ class Particle:
     mass: float
     x: float
     y: float
+    radius: float = 0.0
 
 
 @dataclass(frozen=True)
@@ -38,35 +42,39 @@ def load_trajectory(path: Path) -> list[Frame]:
     particles: dict[int, Particle] = {}
     step = -1
     time = 0.0
-    expected_masses: dict[int, float] | None = None
+    expected_bodies: dict[int, tuple[float, float]] | None = None
 
     def finish_frame() -> None:
-        nonlocal expected_masses
-        masses = {particle.id: particle.mass for particle in particles.values()}
-        if expected_masses is None:
-            expected_masses = masses
-        elif masses != expected_masses:
-            raise ValueError(f"Step {step}: particle IDs or masses changed")
+        nonlocal expected_bodies
+        bodies = {particle.id: (particle.mass, particle.radius)
+                  for particle in particles.values()}
+        if expected_bodies is None:
+            expected_bodies = bodies
+        elif bodies != expected_bodies:
+            raise ValueError(f"Step {step}: particle IDs, masses or radii changed")
         frames.append(Frame(step, time, tuple(particles[key] for key in sorted(particles))))
 
     with path.open(newline="", encoding="utf-8") as source:
         reader = csv.DictReader(source)
-        if reader.fieldnames != ["step", "time", "id", "mass", "x", "y"]:
-            raise ValueError("Expected CSV header: step,time,id,mass,x,y")
+        if reader.fieldnames not in (HEADER, LEGACY_HEADER):
+            raise ValueError(f"Expected CSV header: {','.join(HEADER)}")
+        has_radius = reader.fieldnames == HEADER
         for line, row in enumerate(reader, start=2):
             try:
                 row_step = int(row["step"])
                 row_time = float(row["time"])
                 particle = Particle(
-                    int(row["id"]), float(row["mass"]), float(row["x"]), float(row["y"])
+                    int(row["id"]), float(row["mass"]), float(row["x"]), float(row["y"]),
+                    float(row["radius"]) if has_radius else 0.0,
                 )
                 if None in row or not all(
-                    math.isfinite(value)
-                    for value in (row_time, particle.mass, particle.x, particle.y)
+                    math.isfinite(value) for value in
+                    (row_time, particle.mass, particle.x, particle.y, particle.radius)
                 ):
                     raise ValueError("extra columns or non-finite values")
-                if row_step < 0 or row_time < 0 or particle.id < 0 or particle.mass <= 0:
-                    raise ValueError("negative step/time/ID or non-positive mass")
+                if (row_step < 0 or row_time < 0 or particle.id < 0 or particle.mass <= 0
+                        or particle.radius < 0):
+                    raise ValueError("negative step/time/ID/radius or non-positive mass")
             except (ValueError, TypeError) as error:
                 raise ValueError(f"Line {line}: invalid trajectory row ({error})") from error
             if row_step != step:
@@ -100,21 +108,36 @@ class Viewer:
         self.auto_fit = True
         self.center = (0.0, 0.0)
         self.scale = 1.0
-        self.trails: dict[int, deque[tuple[float, float]]] = {}
         self.font = pygame.font.Font(None, 24)
         self.small_font = pygame.font.Font(None, 20)
         self.solar_system = solar_system
+        # Real planet radii are far too small to see, so the solar system starts with markers.
+        self.true_sizes = not solar_system
         self.labels = [
             self.small_font.render(name, True, color)
             for name, color in zip(SOLAR_NAMES, SOLAR_COLORS)
         ] if solar_system else []
-        self.record_trails()
+        # Every frame has the same particles in the same (sorted) order, so all positions
+        # fit in one (frames, particles, 2) array that can be transformed in a single step.
+        first = frames[0].particles
+        self.positions = np.array(
+            [[(p.x, p.y) for p in frame.particles] for frame in frames], dtype=float
+        ).reshape(len(frames), len(first), 2)
+        self.ids = [p.id for p in first]
+        self.radii = [p.radius for p in first]
+        self.colors = [self.color(particle_id) for particle_id in self.ids]
+        self.trail_colors = [tuple(c // 3 for c in color) for color in self.colors]
         self.fit()
 
+    def trail_length(self) -> int:
+        """Frames in the trail. Playback only moves forward or restarts, so a trail is
+        always the most recent TRAIL_LENGTH frames up to the current one."""
+        return min(self.index + 1, TRAIL_LENGTH)
+
     def fit(self) -> None:
-        particles = self.frames[self.index].particles
-        xmin, xmax = min(p.x for p in particles), max(p.x for p in particles)
-        ymin, ymax = min(p.y for p in particles), max(p.y for p in particles)
+        positions = self.positions[self.index]
+        xmin, ymin = positions.min(axis=0).tolist()
+        xmax, ymax = positions.max(axis=0).tolist()
         self.center = (xmin / 2 + xmax / 2, ymin / 2 + ymax / 2)
         width, height = self.size
         self.scale = min((width - 80) / max(xmax - xmin, 0.1),
@@ -128,6 +151,14 @@ class Viewer:
         # Bound off-screen coordinates before handing them to SDL's integer drawing API.
         return (round(max(-1_000_000, min(1_000_000, sx))),
                 round(max(-1_000_000, min(1_000_000, sy))))
+
+    def to_screen(self, positions: np.ndarray) -> np.ndarray:
+        """Vectorised screen_position for an array of (..., 2) world coordinates."""
+        width, height = self.size
+        screen = np.empty(positions.shape)
+        screen[..., 0] = width / 2 + (positions[..., 0] - self.center[0]) * self.scale
+        screen[..., 1] = (height + 90) / 2 - (positions[..., 1] - self.center[1]) * self.scale
+        return np.rint(np.clip(screen, -1_000_000, 1_000_000)).astype(np.int64)
 
     def zoom(self, factor: float, position: tuple[int, int]) -> None:
         self.auto_fit = False
@@ -143,24 +174,15 @@ class Viewer:
         self.center = (self.center[0] - relative[0] / self.scale,
                        self.center[1] + relative[1] / self.scale)
 
-    def record_trails(self) -> None:
-        for particle in self.frames[self.index].particles:
-            self.trails.setdefault(particle.id, deque(maxlen=80)).append(
-                (particle.x, particle.y)
-            )
-
     def restart(self) -> None:
         self.index = 0
         self.play_time = self.frames[0].time
-        self.trails.clear()
-        self.record_trails()
         self.auto_fit = True
         self.fit()
 
     def step_forward(self) -> None:
         if self.index < len(self.frames) - 1:
             self.index += 1
-            self.record_trails()
         self.play_time = self.frames[self.index].time
         if self.auto_fit:
             self.fit()
@@ -173,9 +195,24 @@ class Viewer:
         while (self.index + 1 < len(self.frames)
                and self.frames[self.index + 1].time <= self.play_time):
             self.index += 1
-            self.record_trails()
         if self.auto_fit and self.index != previous_index:
             self.fit()
+
+    def trail_stride(self, world: np.ndarray) -> int:
+        """Skip trail points that are closer than ~1.5 px apart on screen. Converting points
+        for pygame dominates the frame time, and sub-pixel segments are invisible anyway."""
+        recent = world[-min(len(world), 8):]
+        step_px = float(np.abs(np.diff(recent, axis=0)).sum(axis=2).mean()) * self.scale
+        return max(1, min(8, int(1.5 / max(step_px, 1e-9))))
+
+    def draw_radius(self, k: int, mass: float) -> tuple[int, bool]:
+        """Pixel radius for particle k, and whether it is a fixed-size marker."""
+        if self.true_sizes and self.radii[k] > 0:
+            # Physical size on screen, kept at least 1 px so tiny bodies stay visible.
+            return max(1, min(100_000, round(self.radii[k] * self.scale))), False
+        if self.solar_system:
+            return (7 if self.ids[k] == 0 else 4), True
+        return max(2, min(8, round(math.sqrt(mass)))), True
 
     def color(self, particle_id: int) -> tuple[int, int, int]:
         if self.solar_system:
@@ -187,22 +224,26 @@ class Viewer:
     def draw(self, surface: pygame.Surface, fps: float) -> None:
         surface.fill((8, 12, 24))
         width, height = self.size
-        surface.set_clip(pygame.Rect(0, 90, width, height - 120))
-        if self.show_trails:
-            for particle_id, trail in self.trails.items():
-                if len(trail) > 1:
-                    color = tuple(channel // 3 for channel in self.color(particle_id))
-                    pygame.draw.lines(surface, color, False,
-                                      [self.screen_position(x, y) for x, y in trail])
-        for particle in self.frames[self.index].particles:
-            position = self.screen_position(particle.x, particle.y)
-            if surface.get_clip().collidepoint(position):
-                radius = (7 if particle.id == 0 else 4) if self.solar_system else \
-                    max(2, min(8, round(math.sqrt(particle.mass))))
-                pygame.draw.circle(surface, self.color(particle.id), position, radius)
+        clip = pygame.Rect(0, 90, width, height - 120)
+        surface.set_clip(clip)
+        if self.show_trails and self.trail_length() > 1:
+            start = self.index + 1 - self.trail_length()
+            world = self.positions[start:self.index + 1]
+            # Keep the newest point and every `stride`-th one before it.
+            trails = self.to_screen(world[::-1][::self.trail_stride(world)])
+            for points, color in zip(trails.transpose(1, 0, 2).tolist(), self.trail_colors):
+                pygame.draw.lines(surface, color, False, points)
+        positions = self.to_screen(self.positions[self.index]).tolist()
+        particles = self.frames[self.index].particles
+        for k, position in enumerate(positions):
+            radius, marker = self.draw_radius(k, particles[k].mass)
+            if not clip.inflate(2 * radius, 2 * radius).collidepoint(position):
+                continue
+            pygame.draw.circle(surface, self.colors[k], position, radius)
+            if marker or radius >= 4:
                 pygame.draw.circle(surface, (235, 245, 255), position, 1)
-                if self.solar_system:
-                    surface.blit(self.labels[particle.id], (position[0] + 8, position[1] - 8))
+            if self.solar_system:
+                surface.blit(self.labels[self.ids[k]], (position[0] + 8, position[1] - 8))
         surface.set_clip(None)
         pygame.draw.rect(surface, (17, 25, 43), (0, 0, width, 90))
         frame = self.frames[self.index]
@@ -215,7 +256,7 @@ class Viewer:
                   f"   |   t = {frame.time:.3f}   |   {self.speed:g}x   |   {fps:.0f} FPS")
         surface.blit(self.small_font.render(status, True, (205, 216, 235)), (20, 44))
         controls = ("Space: pause   Right: step   R: restart   T: trails"
-                    "   F: auto-fit   +/-: speed")
+                    "   S: sizes   F: auto-fit   +/-: speed")
         surface.blit(self.small_font.render(controls, True, (145, 162, 190)), (20, 68))
         footer = "Wheel: zoom at cursor   |   Left-drag: pan   |   Esc: quit"
         surface.blit(self.small_font.render(footer, True, (145, 162, 190)),
@@ -282,6 +323,8 @@ def main() -> None:
                         viewer.restart()
                     elif event.key == pygame.K_t:
                         viewer.show_trails = not viewer.show_trails
+                    elif event.key == pygame.K_s:
+                        viewer.true_sizes = not viewer.true_sizes
                     elif event.key == pygame.K_f:
                         viewer.auto_fit = True
                         viewer.fit()
