@@ -1,12 +1,14 @@
 # NBodySimulation
 
-A 2D gravitational N-body simulation in C++, with a Pygame trajectory viewer.
-The current solver is serial and uses softened pairwise gravity. 
-Barnes-Hut, spaceships, and 3D/relativistic effects are future work.
+A 2D gravitational N-body simulation in C++ with collisions, with a Pygame
+trajectory viewer. Gravity is softened and computed either by direct pairwise
+summation or by the Barnes-Hut approximation, both parallelized with OpenMP.
+Bodies are rigid discs that collide with a configurable coefficient of
+restitution. Spaceships and 3D/relativistic effects are future work.
 
 ## Build and record a simulation
 
-Requires CMake and a C++11 compiler:
+Requires CMake, a C++11 compiler and OpenMP:
 
 ```powershell
 cmake -S . -B build
@@ -20,18 +22,59 @@ To select MinGW explicitly, configure with
 `cmake -S . -B build -G "MinGW Makefiles"`. MinGW builds link the GCC/C++ runtimes
 statically to avoid conflicting runtime DLLs on the system PATH.
 
-Running without arguments preserves the original 100-body, 10,000-step
-simulation and console diagnostics. `--output` additionally writes every
-particle's position to CSV; it does not change the physics.
+Running without arguments simulates 1000 randomly placed bodies (mass 0.01,
+radius 0.02, positions uniform in a 20×20 square, Gaussian velocities) for
+10,000 steps and prints console diagnostics. `--output` additionally writes
+every particle's position to CSV; it does not change the physics.
 
 ```powershell
 .\build\Release\nbody_simulation.exe --output trajectory.csv --steps 2000 --sample-every 5
 ```
 
-`--steps` defaults to 10000 and `--sample-every` defaults to 10. Both must be
-positive integers. Output includes the initial state, each sampled state, and
-the final state even when the sampling interval does not divide the step count.
-The timestep is 0.001 in simulation units, not physical seconds.
+| Option | Default | Meaning |
+| --- | --- | --- |
+| `--steps` | 10000 | Number of timesteps (positive integer) |
+| `--sample-every` | 10 | Write every Nth step to the CSV (positive integer) |
+| `--preset` | `default` | `default` (random particles) or `solar-system` |
+| `--particles` | 1000 | Number of bodies in the `default` preset |
+| `--seed` | random | Seed for the `default` preset (0 to 4294967295); the seed used is printed |
+| `--e` | 1.0 | Coefficient of restitution: 1 = perfectly elastic, 0 = perfectly inelastic |
+| `--gravity` | `direct` | `direct` (exact, O(N²)) or `barnes-hut` (approximate, O(N log N)) |
+| `--theta` | 0.5 | Barnes-Hut opening angle in (0, 2]; smaller is more accurate and slower |
+
+Output includes the initial state, each sampled state, and the final state even
+when the sampling interval does not divide the step count. The timestep is
+0.001 in simulation units, not physical seconds. Pass the same `--seed` to get
+byte-identical runs, regardless of the number of threads.
+
+### Gravity
+
+`direct` sums every pair exactly. `barnes-hut` builds a quadtree each step and
+treats any cell that looks smaller than `theta` (cell width / distance) from a
+body as a single point mass at its center of mass. Tree construction is serial;
+the force calculation is parallel. Measured on a 32-thread machine:
+
+| Bodies | Direct | Barnes-Hut (θ = 0.5) | Barnes-Hut RMS force error |
+| --- | --- | --- | --- |
+| 1,000 | ~0.5 ms/step | ~0.5 ms/step | 0.2% |
+| 20,000 | ~130 ms/step | ~9 ms/step | 0.6% |
+
+Barnes-Hut only pays off above a few thousand bodies; use `direct` for exact
+results with small N. See [Benchmarks](#benchmarks) to reproduce these numbers.
+
+### Collisions
+
+Bodies are discs. When two overlap, they are pushed apart along the line
+between their centers (lighter bodies move further) and receive an impulse
+with restitution `e`, conserving momentum (and kinetic energy when `e = 1`).
+
+Candidate pairs are found with a spatial hash grid whose cells are twice the
+largest radius, so each body only checks its own and the 8 neighbouring cells
+(roughly O(N) instead of O(N²)). Detection runs in parallel and only reads
+positions; the overlapping pairs it finds are then sorted and resolved serially,
+because resolving a collision changes both bodies, and two threads handling
+pairs that share a body would race. Resolution is cheap because there are only a
+few contacts per step.
 
 ## Solar-system demo
 
@@ -57,7 +100,8 @@ illustrative, and velocities are chosen for approximately circular orbits.
 This is not a reconstruction of the planets at a real date. The existing
 softened gravity (`eps = 0.01 AU`), fixed timestep and numerical integration
 introduce error; moons, orbital inclinations, collisions and relativistic
-effects are not modeled. Dot sizes are exaggerated. At the example duration,
+effects are not modeled. Dot sizes are exaggerated markers by default; press
+**S** to see the (tiny) true radii. At the example duration,
 Earth completes approximately 16 orbits, while Neptune completes only a small
 fraction of one. Smaller sampling intervals produce smoother trails at the
 cost of larger files.
@@ -82,31 +126,62 @@ rate (capped at 60 FPS). The CSV is loaded into memory before playback.
 | Right arrow | Pause and advance one recorded frame |
 | R | Restart and reset the camera/trails (preserves pause state) |
 | T | Toggle the last 80 recorded positions as trails |
+| S | Toggle true physical sizes / fixed-size markers |
 | F | Re-enable automatic camera fitting |
 | Mouse wheel | Zoom at the cursor; disable automatic fitting |
 | Left-drag | Pan; disable automatic fitting |
 | + / - | Double/halve playback speed |
 | Escape | Quit |
 
-Colors identify particles consistently. Dot radii scale with the square root
-of mass (clamped for visibility); they are visual markers, not physical sizes
-or collision boundaries. The current initial conditions collapse a diagonal
-line of stationary particles, so particles can scatter rapidly. The camera
-automatically fits the current particles until you zoom or pan; use **F** to
-resume automatic fitting or pause and step through the collapse.
+Colors identify particles consistently. Particles are drawn at their physical
+radius (the collision boundary), scaled with the zoom and at least 1 px so they
+stay visible; zoom in to see them clearly. Press **S** to switch to fixed-size
+markers (scaled with the square root of mass). Files without a radius column
+always use markers. The camera automatically fits the current particles until
+you zoom or pan; use **F** to resume automatic fitting.
+
+Trails stay fast with 1000+ particles: positions are kept in one numpy array
+and transformed for all particles at once, and trail points closer than about
+1.5 px on screen are skipped.
 
 ### Trajectory format
 
 ```csv
-step,time,id,mass,x,y
-0,0,0,10,0,0
-0,0,1,10,-0.01,-0.01
+step,time,id,mass,radius,x,y
+0,0,0,0.01,0.02,-8.89,6.62
+0,0,1,0.01,0.02,-8.20,-2.06
 ```
 
-Each frame has one row per particle, with stable nonnegative IDs and positive,
-unchanging masses. Frames must increase in step and time; every row in a frame
+Each frame has one row per particle, with stable nonnegative IDs, positive
+unchanging masses and nonnegative unchanging radii. The older format without
+the `radius` column (`step,time,id,mass,x,y`) is still accepted. Frames must increase in step and time; every row in a frame
 has the same timestamp. Coordinates and timestamps must be finite. The viewer
 reports invalid files rather than silently dropping particles.
+
+## Benchmarks
+
+The CMake build also produces `bench_gravity`, which times the physics kernels.
+Run everything and save the results with:
+
+```powershell
+python benchmarks/run_benchmarks.py           # full run, about a minute
+python benchmarks/run_benchmarks.py --quick   # smaller sizes, a few seconds
+```
+
+| Benchmark | What it measures |
+| --- | --- |
+| `gravity_direct`, `gravity_barnes_hut` | Median time of one force calculation at N = 1k/5k/20k; Barnes-Hut also at θ = 0.3/0.5/0.8 with its RMS force error against direct summation |
+| `collisions` | Median time of one collision pass, and the number of contacts found |
+| `simulator_run` | Wall time of a whole seeded 1000-body, 2000-step run, for each gravity method |
+| `viewer_load`, `viewer_frame_*` | Loading a 1000-body trajectory, and the viewer's median/p95 frame time with trails on and off |
+
+Each run is saved to `benchmarks/results/<date>_<commit>.csv`. Every row records
+the commit (with `-dirty` if there were uncommitted changes), CPU and thread
+count, so results from different commits or machines can be compared. Use
+`OMP_NUM_THREADS` to measure scaling, e.g. `$env:OMP_NUM_THREADS=1` in
+PowerShell. The individual scripts (`benchmarks/bench_gravity.cpp`,
+`benchmarks/bench_viewer.py`) print the same CSV rows to stdout and can be
+run on their own.
 
 ## Tests
 

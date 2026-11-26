@@ -31,6 +31,24 @@ class TrajectoryTests(unittest.TestCase):
         self.assertEqual([frame.step for frame in frames], [0, 5])
         self.assertEqual([particle.id for particle in frames[0].particles], [0, 1])
         self.assertEqual(frames[1].particles[1].y, -0.8)
+        self.assertEqual(frames[1].particles[1].radius, 0.0)
+
+    def test_reads_radius_column(self):
+        frames = self.load(
+            "step,time,id,mass,radius,x,y\n"
+            "0,0,0,1,0.25,1,2\n0,0,1,2,0.5,3,4\n"
+        )
+        self.assertEqual(frames[0].particles[1], Particle(1, 2, 3, 4, 0.5))
+
+    def test_rejects_malformed_radius(self):
+        header = "step,time,id,mass,radius,x,y\n"
+        for contents in (
+            header + "0,0,0,1,-0.1,0,0\n",
+            header + "0,0,0,1,inf,0,0\n",
+            header + "0,0,0,1,0.1,0,0\n1,1,0,1,0.2,0,0\n",
+        ):
+            with self.subTest(contents=contents), self.assertRaises(ValueError):
+                self.load(contents)
 
     def test_rejects_malformed_or_inconsistent_trajectories(self):
         header = "step,time,id,mass,x,y\n"
@@ -76,11 +94,38 @@ class ViewerTests(unittest.TestCase):
         self.viewer.paused = False
         self.viewer.update(100)
         self.assertEqual(self.viewer.index, 99)
-        self.assertEqual(len(self.viewer.trails[0]), 80)
+        self.assertEqual(self.viewer.trail_length(), 80)
         self.viewer.restart()
         self.assertEqual(self.viewer.index, 0)
         self.assertEqual(self.viewer.play_time, 0)
-        self.assertEqual(len(self.viewer.trails[0]), 1)
+        self.assertEqual(self.viewer.trail_length(), 1)
+
+    def test_trails_render(self):
+        self.viewer.update(10)
+        surface = pygame.Surface(self.viewer.size)
+        self.viewer.draw(surface, 60)
+        # The particle moves along +x, so its trail lies just to its left.
+        x, y = self.viewer.screen_position(self.frames[self.viewer.index].particles[0].x, 0)
+        self.assertNotEqual(surface.get_at((x - 12, y))[:3], (8, 12, 24))
+        self.viewer.show_trails = False
+        self.viewer.draw(surface, 60)
+        self.assertEqual(surface.get_at((x - 12, y))[:3], (8, 12, 24))
+
+    def test_true_sizes_scale_with_zoom(self):
+        frame = Frame(0, 0, (Particle(0, 1, 0, 0, 0.5), Particle(1, 1, 10, 10, 0.5)))
+        viewer = Viewer([frame], (1100, 750), 1)
+        radius, marker = viewer.draw_radius(0, 1)
+        self.assertFalse(marker)
+        self.assertEqual(radius, round(0.5 * viewer.scale))
+        viewer.zoom(2, viewer.screen_position(0, 0))
+        self.assertEqual(viewer.draw_radius(0, 1)[0], round(0.5 * viewer.scale))
+        surface = pygame.Surface(viewer.size)
+        viewer.draw(surface, 60)
+        center = viewer.screen_position(0, 0)
+        edge = (center[0] + radius - 2, center[1])
+        self.assertEqual(surface.get_at(edge)[:3], viewer.colors[0])
+        viewer.true_sizes = False
+        self.assertTrue(viewer.draw_radius(0, 1)[1])
 
     def test_rendering_zoom_anchor_and_pan(self):
         surface = pygame.Surface(self.viewer.size)
@@ -155,16 +200,18 @@ class SimulatorTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as directory:
             path = Path(directory) / "trajectory.csv"
             baseline = subprocess.run(
-                [str(EXECUTABLE), "--steps", "12"], capture_output=True, text=True, check=True
+                [str(EXECUTABLE), "--steps", "12", "--seed", "42"],
+                capture_output=True, text=True, check=True
             )
             exported = subprocess.run(
-                [str(EXECUTABLE), "--steps", "12", "--sample-every", "5",
+                [str(EXECUTABLE), "--steps", "12", "--seed", "42", "--sample-every", "5",
                  "--output", str(path)], capture_output=True, text=True, check=True
             )
             self.assertEqual(exported.stdout, baseline.stdout)
+            self.assertIn("Seed: 42", exported.stdout)
             default_path = Path(directory) / "explicit-default.csv"
             explicit = subprocess.run(
-                [str(EXECUTABLE), "--preset", "default", "--steps", "12",
+                [str(EXECUTABLE), "--preset", "default", "--steps", "12", "--seed", "42",
                  "--sample-every", "5", "--output", str(default_path)],
                 capture_output=True, text=True, check=True
             )
@@ -173,14 +220,54 @@ class SimulatorTests(unittest.TestCase):
             frames = load_trajectory(path)
             self.assertEqual([frame.step for frame in frames], [0, 5, 10, 12])
             self.assertEqual([frame.time for frame in frames], [0, 0.005, 0.01, 0.012])
-            self.assertTrue(all(len(frame.particles) == 100 for frame in frames))
-            self.assertEqual(frames[0].particles[1], Particle(1, 10, -0.01, -0.01))
+            self.assertTrue(all(len(frame.particles) == 1000 for frame in frames))
+            self.assertTrue(all(p.mass == 0.01 and p.radius == 0.02
+                                for p in frames[0].particles))
             self.assertNotEqual(frames[0].particles, frames[-1].particles)
+
+    def test_barnes_hut_tracks_direct_gravity(self):
+        with tempfile.TemporaryDirectory() as directory:
+            results = {}
+            for method in ("direct", "barnes-hut"):
+                path = Path(directory) / f"{method}.csv"
+                subprocess.run(
+                    [str(EXECUTABLE), "--seed", "7", "--particles", "300", "--steps", "200",
+                     "--sample-every", "200", "--gravity", method, "--output", str(path)],
+                    capture_output=True, text=True, check=True
+                )
+                results[method] = load_trajectory(path)[-1].particles
+            drift = max(math.hypot(a.x - b.x, a.y - b.y)
+                        for a, b in zip(results["direct"], results["barnes-hut"]))
+            self.assertLess(drift, 0.01)
+
+    def test_collisions_separate_bodies_deterministically(self):
+        with tempfile.TemporaryDirectory() as directory:
+            paths = [Path(directory) / f"collide{k}.csv" for k in range(2)]
+            for path in paths:
+                # Dense, perfectly inelastic run: with e = 0 nothing bounces, so only the
+                # overlap correction can separate colliding bodies.
+                subprocess.run(
+                    [str(EXECUTABLE), "--seed", "3", "--particles", "4000", "--steps", "100",
+                     "--sample-every", "100", "--e", "0", "--output", str(path)],
+                    capture_output=True, text=True, check=True
+                )
+            # Contacts are found in parallel, so check thread scheduling can't change results.
+            self.assertEqual(paths[0].read_bytes(), paths[1].read_bytes())
+            positions = sorted((p.x, p.y) for p in load_trajectory(paths[0])[-1].particles)
+            worst = 0.0
+            for k, (x, y) in enumerate(positions):
+                for x2, y2 in positions[k + 1:]:
+                    if x2 - x > 0.04:
+                        break
+                    worst = max(worst, 0.04 - math.hypot(x2 - x, y2 - y))
+            self.assertLess(worst, 1e-4)
 
     def test_invalid_arguments_and_unwritable_output_fail_explicitly(self):
         for arguments in (
             ["--steps", "0"], ["--sample-every", "3bad"], ["--output"], ["--unknown"],
             ["--output", str(ROOT / "build")], ["--preset", "invalid"], ["--preset"],
+            ["--seed", "-1"], ["--seed", "x"], ["--particles", "0"],
+            ["--gravity", "fmm"], ["--theta", "0"], ["--theta", "3"], ["--e", "1.5"],
         ):
             with self.subTest(arguments=arguments):
                 result = subprocess.run(
