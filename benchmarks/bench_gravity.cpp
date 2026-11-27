@@ -54,10 +54,10 @@ void row(const char* benchmark, const string& config, const char* metric,
 double rms_relative_error(const vector<Body>& exact, const vector<Body>& approx) {
     double err = 0.0, norm = 0.0;
     for (size_t i = 0; i < exact.size(); i++) {
-        double ex = approx[i].ax - exact[i].ax;
+        double ex = approx[i].ax - exact[i].ax, ez = approx[i].az - exact[i].az;
         double ey = approx[i].ay - exact[i].ay;
-        err += ex * ex + ey * ey;
-        norm += exact[i].ax * exact[i].ax + exact[i].ay * exact[i].ay;
+        err += ex * ex + ey * ey + ez * ez;
+        norm += exact[i].ax * exact[i].ax + exact[i].ay * exact[i].ay + exact[i].az * exact[i].az;
     }
     return sqrt(err / norm);
 }
@@ -77,7 +77,7 @@ int main(int argc, char* argv[]) {
     row("environment", "", "omp_threads", omp_get_max_threads(), "threads");
 
     for (int N : sizes) {
-        const vector<Body> initial = random_particles(N, SEED);
+        const vector<Body> initial = random_particles(N, SEED, 300.0);
         vector<Body> bodies;
         auto reset = [&]() { bodies = initial; };
         string n = "N=" + to_string(N);
@@ -104,7 +104,7 @@ int main(int argc, char* argv[]) {
         // places, so reset before every run to time the same amount of work each time.
         CollisionSolver solver;
         row("collisions", n, "time",
-            median_ms(reset, [&]() { solver.collide(bodies, 1.0); }), "ms");
+            median_ms(reset, [&]() { solver.collide(bodies, CollisionMode::Bounce, 1.0); }), "ms");
         row("collisions", n, "contacts", (double)solver.last_contacts().size(), "pairs");
     }
     return 0;

@@ -1,3 +1,6 @@
 build/
 __pycache__/
 trajectory.csv
+*.nbody
+galaxies.csv
+tde.csv
