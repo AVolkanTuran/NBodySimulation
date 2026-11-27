@@ -1,0 +1,7 @@
+# Figure-eight three-body orbit (Chenciner & Montgomery 2000), G = 1, equal masses.
+# The three bodies chase each other around one figure-eight curve with period ~6.326.
+# Try: nbody_simulation --input examples/figure_eight.csv --steps 6326 --output fig8.csv
+mass,x,y,z,vx,vy,vz,radius
+1,-0.97000436,0.24308753,0,0.46620368,0.43236573,0,0.03
+1,0.97000436,-0.24308753,0,0.46620368,0.43236573,0,0.03
+1,0,0,0,-0.93240737,-0.86473146,0,0.03
