@@ -161,11 +161,13 @@ private:
     double theta_sq;
     vector<OctNode> nodes;
     vector<int> next_in_leaf;
+    static const int SPLIT_DEPTH = 3;
+    vector<vector<OctNode>> local;   // one scratch tree per top-level cell
 
-    int make_node(double cx, double cy, double cz, double half){
+    static int make_node(vector<OctNode>& arena, double cx, double cy, double cz, double half){
         OctNode node = {cx, cy, cz, half, 0.0, 0.0, 0.0, 0.0, -1, -1};
-        nodes.push_back(node);
-        return (int)nodes.size() - 1;
+        arena.push_back(node);
+        return (int)arena.size() - 1;
     }
 
     // Bit 0 = upper half in x, bit 1 = upper half in y, bit 2 = upper half in z
@@ -173,90 +175,61 @@ private:
         return (x >= node.cx ? 1 : 0) + (y >= node.cy ? 2 : 0) + (z >= node.cz ? 4 : 0);
     }
 
-    void subdivide(int index){
-        double half = nodes[index].half / 2;
-        double cx = nodes[index].cx, cy = nodes[index].cy, cz = nodes[index].cz;
+     static void subdivide(vector<OctNode>& arena, int index){
+        double half = arena[index].half / 2;
+        double cx = arena[index].cx, cy = arena[index].cy, cz = arena[index].cz;
         int child = -1;
         for(int k = 0; k < 8; k++){
-            int created = make_node(cx + ((k & 1) ? half : -half),
-                                    cy + ((k & 2) ? half : -half),
-                                    cz + ((k & 4) ? half : -half), half);
+            int created = make_node(arena, cx + ((k & 1) ? half : -half),
+                                           cy + ((k & 2) ? half : -half),
+                                           cz + ((k & 4) ? half : -half), half);
             if(k == 0){
                 child = created;
             }
         }
-        nodes[index].child = child;
+        arena[index].child = child;
     }
 
-    void insert(const vector<Body>& bodies, int i){
+    // Insert body i into the tree whose root is arena[0], which sits at depth start_depth.
+    // next_in_leaf[i] is only written by the thread that owns body i, so this is race-free
+    // as long as each body is inserted into exactly one arena.
+    void insert(vector<OctNode>& arena, const vector<Body>& bodies, int i, int start_depth){
         int index = 0;
-        int depth = 0;
+        int depth = start_depth;
         while(true){
-            if(nodes[index].child >= 0){
-                index = nodes[index].child + octant(nodes[index], bodies[i].x, bodies[i].y, bodies[i].z);
+            if(arena[index].child >= 0){
+                index = arena[index].child + octant(arena[index], bodies[i].x, bodies[i].y, bodies[i].z);
                 depth++;
                 continue;
             }
-            if(nodes[index].first < 0){
-                nodes[index].first = i;
+            if(arena[index].first < 0){
+                arena[index].first = i;
                 return;
             }
             if(depth >= MAX_DEPTH){
-                //Bodies are (nearly) on top of each other: keep them together in this leaf.
-                next_in_leaf[i] = nodes[index].first;
-                nodes[index].first = i;
+                next_in_leaf[i] = arena[index].first;
+                arena[index].first = i;
                 return;
             }
-            //Occupied leaf: split it and push the existing body down one level, then retry.
-            int existing = nodes[index].first;
-            nodes[index].first = -1;
-            subdivide(index);
+            int existing = arena[index].first;
+            arena[index].first = -1;
+            subdivide(arena, index);
             const Body& e = bodies[existing];
-            nodes[nodes[index].child + octant(nodes[index], e.x, e.y, e.z)].first = existing;
+            arena[arena[index].child + octant(arena[index], e.x, e.y, e.z)].first = existing;
         }
     }
 
-    void build(const vector<Body>& bodies){
-        int N = bodies.size();
-        nodes.clear();
-        next_in_leaf.assign(N, -1);
-
-        //Only bodies with mass go in the tree; massless test particles feel the tree's
-        //gravity but don't contribute to it.
-        const vector<int> sources = massive_bodies(bodies);
-        if(sources.empty()){
-            make_node(0.0, 0.0, 0.0, 1.0);  // empty tree: no gravity at all
-            return;
-        }
-        const Body& first = bodies[sources[0]];
-        double lo[3] = {first.x, first.y, first.z};
-        double hi[3] = {first.x, first.y, first.z};
-        for(int i : sources){
-            const Body& body = bodies[i];
-            double p[3] = {body.x, body.y, body.z};
-            for(int d = 0; d < 3; d++){
-                lo[d] = min(lo[d], p[d]);
-                hi[d] = max(hi[d], p[d]);
-            }
-        }
-        double half = max(hi[0] - lo[0], max(hi[1] - lo[1], hi[2] - lo[2])) * 0.5 * 1.0001 + 1e-12;
-        make_node((lo[0] + hi[0]) / 2, (lo[1] + hi[1]) / 2, (lo[2] + hi[2]) / 2, half);
-
-        for(int i : sources){
-            insert(bodies, i);
-        }
-
-        //Children always have larger indices than their parent, so walking backwards
-        //computes every child's mass before its parent needs it.
-        for(int index = (int)nodes.size() - 1; index >= 0; index--){
-            OctNode& node = nodes[index];
+    // Mass and center of mass for arena[0..last), children before parents.
+    void compute_moments(vector<OctNode>& arena, const vector<Body>& bodies, int last) const {
+        for(int index = last - 1; index >= 0; index--){
+            OctNode& node = arena[index];
             double mass = 0.0, mx = 0.0, my = 0.0, mz = 0.0;
             if(node.child >= 0){
                 for(int c = node.child; c < node.child + 8; c++){
-                    mass += nodes[c].mass;
-                    mx += nodes[c].mass * nodes[c].mx;
-                    my += nodes[c].mass * nodes[c].my;
-                    mz += nodes[c].mass * nodes[c].mz;
+                    mass += arena[c].mass;
+                    mx += arena[c].mass * arena[c].mx;
+                    my += arena[c].mass * arena[c].my;
+                    mz += arena[c].mass * arena[c].mz;
                 }
             }
             else{
@@ -274,6 +247,103 @@ private:
                 node.mz = mz / mass;
             }
         }
+    }
+
+
+    void build(const vector<Body>& bodies){
+        int N = bodies.size();
+        nodes.clear();
+        next_in_leaf.assign(N, -1);
+
+        const vector<int> sources = massive_bodies(bodies);
+        if(sources.empty()){
+            make_node(nodes, 0.0, 0.0, 0.0, 1.0);
+            return;
+        }
+        int S = sources.size();
+
+        // Bounding cube: unchanged from your version, except the root is made with
+        // make_node(nodes, ...)
+        const Body& first = bodies[sources[0]];
+        double lo[3] = {first.x, first.y, first.z};
+        double hi[3] = {first.x, first.y, first.z};
+        for(int i : sources){
+            const Body& body = bodies[i];
+            double p[3] = {body.x, body.y, body.z};
+            for(int d = 0; d < 3; d++){
+                lo[d] = min(lo[d], p[d]);
+                hi[d] = max(hi[d], p[d]);
+            }
+        }
+        double half = max(hi[0] - lo[0], max(hi[1] - lo[1], hi[2] - lo[2])) * 0.5 * 1.0001 + 1e-12;
+        make_node(nodes, (lo[0] + hi[0]) / 2, (lo[1] + hi[1]) / 2, (lo[2] + hi[2]) / 2, half);
+
+        // Split the top levels serially (at most 585 nodes). Small runs use depth 0:
+        // one cell, so the same code path is just the serial build.
+        int depth = S >= PARALLEL_THRESHOLD ? SPLIT_DEPTH : 0;
+        int cell_start = 0, cell_end = 1;
+        for(int level = 0; level < depth; level++){
+            for(int index = cell_start; index < cell_end; index++){
+                subdivide(nodes, index);
+            }
+            cell_start = cell_end;
+            cell_end = (int)nodes.size();
+        }
+        int cells = cell_end - cell_start;
+
+        //Find each source's cell, then group sources by cell. The counting sort is
+        //stable, so every cell sees its bodies in the same order as a serial build.
+        vector<int> cell(S);
+        #pragma omp parallel for schedule(static) if(S >= PARALLEL_THRESHOLD)
+        for(int s = 0; s < S; s++){
+            const Body& body = bodies[sources[s]];
+            int index = 0;
+            for(int level = 0; level < depth; level++){
+                index = nodes[index].child + octant(nodes[index], body.x, body.y, body.z);
+            }
+            cell[s] = index - cell_start;
+        }
+        vector<int> cell_first(cells + 1, 0), order(S);
+        for(int s = 0; s < S; s++) cell_first[cell[s] + 1]++;
+        for(int c = 0; c < cells; c++) cell_first[c + 1] += cell_first[c];
+        vector<int> next_slot(cell_first.begin(), cell_first.end() - 1);
+        for(int s = 0; s < S; s++) order[next_slot[cell[s]]++] = sources[s];
+
+        //Build every cell's subtree (and its moments) in parallel, in its own arena
+        local.resize(cells);
+        #pragma omp parallel for schedule(dynamic, 1) if(S >= PARALLEL_THRESHOLD)
+        for(int c = 0; c < cells; c++){
+            vector<OctNode>& arena = local[c];
+            arena.clear();
+            const OctNode& slot = nodes[cell_start + c];
+            make_node(arena, slot.cx, slot.cy, slot.cz, slot.half);
+            for(int k = cell_first[c]; k < cell_first[c + 1]; k++){
+                insert(arena, bodies, order[k], depth);
+            }
+            compute_moments(arena, bodies, (int)arena.size());
+        }
+
+        // A subtree's root fills its slot in the top tree; its other nodes are
+        // appended, so local index i >= 1 becomes offset[c] + i - 1 and child indices shift.
+        vector<int> offset(cells + 1);
+        offset[0] = (int)nodes.size();
+        for(int c = 0; c < cells; c++){
+            offset[c + 1] = offset[c] + (int)local[c].size() - 1;
+        }
+        nodes.resize(offset[cells]);
+        #pragma omp parallel for schedule(dynamic, 1) if(S >= PARALLEL_THRESHOLD)
+        for(int c = 0; c < cells; c++){
+            const vector<OctNode>& arena = local[c];
+            for(size_t i = 0; i < arena.size(); i++){
+                OctNode node = arena[i];
+                if(node.child >= 0){
+                    node.child += offset[c] - 1;
+                }
+                nodes[i == 0 ? cell_start + c : offset[c] + (int)i - 1] = node;
+            }
+        }
+
+        compute_moments(nodes, bodies, cell_start);
     }
 
     void accumulate(vector<Body>& bodies, int i) const {
@@ -401,21 +471,35 @@ void black_hole_forces(vector<Body>& bodies){
 }
 
 // ---------------------------------------------------------------------------
-// Integration
+// Leapfrog Integration (Kick Drift Kick)
 // ---------------------------------------------------------------------------
 
-void advance(vector<Body>& bodies){
+void compute_forces(vector<Body>& bodies, const string& gravity, BarnesHut& barnes_hut) {
+    if (gravity == "barnes-hut") {
+        barnes_hut.calc_acc(bodies);
+    } else {
+        calc_acc_direct(bodies);
+    }
+    black_hole_forces(bodies);
+}
+
+void kick(vector<Body>& bodies, double h) {
     int N = bodies.size();
     #pragma omp parallel for schedule(static) if(N >= PARALLEL_THRESHOLD)
-    for(int i = 0; i < N; i++){
-        Body& body = bodies[i];
-        body.vx += body.ax * dt;
-        body.vy += body.ay * dt;
-        body.vz += body.az * dt;
+    for (int i = 0; i < N; i++) {
+        bodies[i].vx += bodies[i].ax * h;
+        bodies[i].vy += bodies[i].ay * h;
+        bodies[i].vz += bodies[i].az * h;
+    }
+}
 
-        body.x += body.vx * dt;
-        body.y += body.vy * dt;
-        body.z += body.vz * dt;
+void drift(vector<Body>& bodies, double h) {
+    int N = bodies.size();
+    #pragma omp parallel for schedule(static) if(N >= PARALLEL_THRESHOLD)
+    for (int i = 0; i < N; i++) {
+        bodies[i].x += bodies[i].vx * h;
+        bodies[i].y += bodies[i].vy * h;
+        bodies[i].z += bodies[i].vz * h;
     }
 }
 
@@ -450,10 +534,24 @@ void advance(vector<Body>& bodies){
 //            (far smaller) event horizon. Growing it with mass would be a runaway: a
 //            bigger black hole would swallow faster and soon eat its whole galaxy.
 
-enum class CollisionMode { None, Bounce, Merge, Sinks };
+enum class CollisionMode { None, Bounce, Merge, Sinks, Fragment };
+
+struct FragmentParams {
+    int pieces = 6;          // fragments per destroyed pair (--fragments)
+    double threshold = 1.0;  // shatter when impact energy >= threshold * binding (--frag-threshold)
+    double efficiency = 0.5; // fraction of impact energy that becomes fragment motion (--frag-efficiency)
+};
 
 class CollisionSolver {
 public:
+    void configure_fragmentation(const FragmentParams& params, int first_free_id,
+                                 int max_bodies, uint32_t seed){
+        frag = params;
+        next_id = first_free_id;
+        capacity = max_bodies;
+        rng.seed(seed);
+    }
+
     void collide(vector<Body>& bodies, CollisionMode mode, double e){
         int N = bodies.size();
         contacts.clear();
@@ -480,6 +578,27 @@ public:
             for(const pair<int, int>& contact : contacts){
                 bounce(bodies[contact.first], bodies[contact.second], e);
             }
+            return;
+        }
+
+        if(mode == CollisionMode::Fragment){
+            vector<char> destroyed(N, 0);
+            vector<Body> born;
+            for(const pair<int, int>& contact : contacts){
+                int i = contact.first, j = contact.second;
+                if(destroyed[i] || destroyed[j] || !overlapping(bodies[i], bodies[j])){
+                    continue;
+                }
+                if(shatters(bodies[i], bodies[j])){
+                    fragment(bodies[i], bodies[j], born);
+                    destroyed[i] = destroyed[j] = 1;
+                }
+                else{
+                    bounce(bodies[i], bodies[j], e);
+                }
+            }
+            remove_absorbed(bodies, destroyed);
+            bodies.insert(bodies.end(), born.begin(), born.end());
             return;
         }
 
@@ -512,6 +631,10 @@ private:
     vector<int> bucket_start;                // Start of each hash bucket in `sorted`
     vector<int> sorted;                      // Body indices grouped by bucket
     vector<pair<int, int>> contacts;         // Overlapping pairs found this step
+    FragmentParams frag;
+    int next_id = 0;
+    int capacity = 0;
+    mt19937 rng;
 
     static int64_t cell_of(double coordinate, double inv_cell){
         //Clamp so that bodies flung very far away can't overflow the integer conversion.
@@ -754,7 +877,171 @@ private:
                            gone.radius * gone.radius * gone.radius);
         keep.mass = mass;
     }
+
+    bool shatters(const Body& a, const Body& b) const {
+        if(a.type == BLACK_HOLE || b.type == BLACK_HOLE){
+            return false;
+        }
+        if(a.radius <= 0.0 || b.radius <= 0.0){
+            return false;  // a point mass has infinite binding energy
+        }
+        if(next_id + (frag.pieces - 2) > capacity){
+            return false;  // out of IDs
+        }
+        double dx = b.x - a.x, dy = b.y - a.y, dz = b.z - a.z;
+        double dvx = b.vx - a.vx, dvy = b.vy - a.vy, dvz = b.vz - a.vz;
+        if(dvx*dx + dvy*dy + dvz*dz >= 0.0){
+            return false;  // separating
+        }
+        double mu = a.mass * b.mass / (a.mass + b.mass);
+        double impact = 0.5 * mu * (dvx*dvx + dvy*dvy + dvz*dvz);
+        double binding = 0.6 * G * (a.mass * a.mass / a.radius + b.mass * b.mass / b.radius);
+        return impact >= frag.threshold * binding;
+    }
+
+    void fragment(const Body& a, const Body& b, vector<Body>& born){
+        const int n = frag.pieces;
+        const double M = a.mass + b.mass;
+        const double wa = a.mass / M, wb = b.mass / M;
+
+        // Conserved exactly: total mass, center of mass position, total momentum
+        double Rx = wa*a.x + wb*b.x, Ry = wa*a.y + wb*b.y, Rz = wa*a.z + wb*b.z;
+        double Vx = wa*a.vx + wb*b.vx, Vy = wa*a.vy + wb*b.vy, Vz = wa*a.vz + wb*b.vz;
+
+        double dvx = b.vx - a.vx, dvy = b.vy - a.vy, dvz = b.vz - a.vz;
+        double impact = 0.5 * (a.mass * b.mass / M) * (dvx*dvx + dvy*dvy + dvz*dvz);
+        double total_radius = cbrt(a.radius*a.radius*a.radius + b.radius*b.radius*b.radius);
+
+        normal_distribution<double> gauss(0.0, 1.0);
+        uniform_real_distribution<double> unit(0.0, 1.0);
+
+        //1. Masses: power law with slope 11/6, heaviest first, normalized to M
+        vector<double> mass(n);
+        double sum = 0.0;
+        for(int k = 0; k < n; k++){
+            mass[k] = pow(0.05 + 0.95 * unit(rng), -1.2);
+            sum += mass[k];
+        }
+        sort(mass.begin(), mass.end(), [](double p, double q){ return p > q; });
+        for(double& m : mass){
+            m *= M / sum;
+        }
+
+        //2. Positions: random, non-overlapping, then shifted so the center of mass is R
+        vector<double> radius(n), px(n), py(n), pz(n);
+        double reach = 2.0 * total_radius;
+        for(int k = 0; k < n; k++){
+            radius[k] = total_radius * cbrt(mass[k] / M);
+            for(int tries = 1; ; tries++){
+                double gx = gauss(rng), gy = gauss(rng), gz = gauss(rng);
+                double scale = reach * cbrt(unit(rng)) / sqrt(gx*gx + gy*gy + gz*gz);
+                double x = gx * scale, y = gy * scale, z = gz * scale;
+                bool clear = true;
+                for(int j = 0; j < k && clear; j++){
+                    double ddx = x - px[j], ddy = y - py[j], ddz = z - pz[j];
+                    double gap = radius[k] + radius[j];
+                    clear = ddx*ddx + ddy*ddy + ddz*ddz >= gap*gap;
+                }
+                if(clear){
+                    px[k] = x;  py[k] = y;  pz[k] = z;
+                    break;
+                }
+                if(tries % 50 == 0){
+                    reach *= 1.2;  // crowded: allow a larger region
+                }
+            }
+        }
+        double cx = 0.0, cy = 0.0, cz = 0.0;
+        for(int k = 0; k < n; k++){
+            cx += mass[k] * px[k] / M;  cy += mass[k] * py[k] / M;  cz += mass[k] * pz[k] / M;
+        }
+        for(int k = 0; k < n; k++){
+            px[k] += Rx - cx;  py[k] += Ry - cy;  pz[k] += Rz - cz;
+        }
+
+        //3. Velocities: zero total momentum in the COM frame, scaled to eta * impact energy
+        vector<double> wx(n), wy(n), wz(n);
+        double mx = 0.0, my = 0.0, mz = 0.0;
+        for(int k = 0; k < n; k++){
+            wx[k] = gauss(rng);  wy[k] = gauss(rng);  wz[k] = gauss(rng);
+            mx += mass[k] * wx[k] / M;  my += mass[k] * wy[k] / M;  mz += mass[k] * wz[k] / M;
+        }
+        double weight = 0.0;  // sum of m_k |w_k|^2
+        for(int k = 0; k < n; k++){
+            wx[k] -= mx;  wy[k] -= my;  wz[k] -= mz;
+            weight += mass[k] * (wx[k]*wx[k] + wy[k]*wy[k] + wz[k]*wz[k]);
+        }
+        double speed = weight > 0.0 ? sqrt(2.0 * frag.efficiency * impact / weight) : 0.0;
+
+        //4. Emit: heaviest fragment keeps the heavier parent's ID, second keeps the lighter's
+        const Body& heavy = a.mass >= b.mass ? a : b;
+        const Body& light = a.mass >= b.mass ? b : a;
+        for(int k = 0; k < n; k++){
+            int id = k == 0 ? heavy.id : (k == 1 ? light.id : next_id++);
+            born.push_back(make_body(id, mass[k], radius[k], px[k], py[k], pz[k],
+                                     Vx + speed * wx[k], Vy + speed * wy[k], Vz + speed * wz[k],
+                                     heavy.type));
+        }
+    }
 };
+
+// ---------------------------------------------------------------------------
+// Diagnostics, conservation of energy and momentum
+// ---------------------------------------------------------------------------
+
+struct Diagnostics {
+    double kinetic = 0, potential = 0;
+    double px = 0, py = 0, pz = 0;   // linear momentum
+    double lx = 0, ly = 0, lz = 0;   // angular momentum about the origin
+    double total() const { return kinetic + potential; }
+};
+
+Diagnostics measure(const vector<Body>& bodies) {
+    Diagnostics d;
+    int N = bodies.size();
+
+    for (const Body& b : bodies) {
+        double v2 = b.vx*b.vx + b.vy*b.vy + b.vz*b.vz;
+        d.kinetic += 0.5 * b.mass * v2;
+        d.px += b.mass * b.vx;  d.py += b.mass * b.vy;  d.pz += b.mass * b.vz;
+        d.lx += b.mass * (b.y * b.vz - b.z * b.vy);
+        d.ly += b.mass * (b.z * b.vx - b.x * b.vz);
+        d.lz += b.mass * (b.x * b.vy - b.y * b.vx);
+    }
+
+    // Pairwise softened potential over normal massive bodies, O(N^2) but only run at sample steps
+    double pe = 0.0;
+    #pragma omp parallel for reduction(+:pe) schedule(dynamic, 64) if(N >= PARALLEL_THRESHOLD)
+    for (int i = 0; i < N; i++) {
+        if (bodies[i].mass <= 0.0 || relativistic_black_hole(bodies[i])) continue;
+        for (int j = i + 1; j < N; j++) {
+            if (bodies[j].mass <= 0.0 || relativistic_black_hole(bodies[j])) continue;
+            double dx = bodies[j].x - bodies[i].x;
+            double dy = bodies[j].y - bodies[i].y;
+            double dz = bodies[j].z - bodies[i].z;
+            pe -= G * bodies[i].mass * bodies[j].mass / sqrt(dx*dx + dy*dy + dz*dz + eps*eps);
+        }
+    }
+
+    // Paczynski-Wiita term: Phi = -GM/(r - r_s), matching black_hole_forces (same clamp)
+    if (light_speed > 0.0) {
+        for (int h = 0; h < N; h++) {
+            if (!relativistic_black_hole(bodies[h]) || bodies[h].mass <= 0.0) continue;
+            double rs = 2.0 * G * bodies[h].mass / (light_speed * light_speed);
+            for (int i = 0; i < N; i++) {
+                if (i == h || bodies[i].mass <= 0.0) continue;
+                if (relativistic_black_hole(bodies[i]) && i < h) continue;  // count a BH pair once
+                double dx = bodies[h].x - bodies[i].x;
+                double dy = bodies[h].y - bodies[i].y;
+                double dz = bodies[h].z - bodies[i].z;
+                double r = sqrt(dx*dx + dy*dy + dz*dz);
+                pe -= G * bodies[h].mass * bodies[i].mass / max(r - rs, 0.01 * rs);
+            }
+        }
+    }
+    d.potential = pe;
+    return d;
+}
 
 // ---------------------------------------------------------------------------
 // Command line, presets and input/output
@@ -867,6 +1154,7 @@ public:
         BinaryRecord removed = {nan, nan, nan, 0.0f, 0.0f, -1, {0, 0, 0}};
         records.assign(count, removed);
         for (const Body& body : bodies) {
+            if (body.id < 0 || body.id >= count) throw runtime_error("Body ID out of range");
             BinaryRecord& record = records[body.id];
             record.x = (float)body.x;
             record.y = (float)body.y;
@@ -1115,6 +1403,9 @@ int run(int argc, char* argv[]) {
     double density = 300.0;
     bool has_seed = false;
     bool preset_given = false;
+    int diag_every = 0;
+    int fragments = 6, max_bodies = 0;
+    double frag_threshold = 1.0, frag_efficiency = 0.5;
     uint32_t seed = 0;
     string output_path;
     string input_path;
@@ -1128,16 +1419,18 @@ int run(int argc, char* argv[]) {
                  << " [--steps 10000] [--sample-every 10]"
                  << " [--preset default|solar-system | --input bodies.csv]"
                  << " [--particles 1000] [--seed N] [--density 300]"
-                 << " [--collisions bounce|merge|sinks|none] [--e 1.0]"
+                 << " [--collisions bounce|merge|sinks|fragment|none] [--e 1.0]"
                  << " [--gravity direct|barnes-hut] [--theta 0.5]"
-                 << " [--dt 0.001] [--softening 0.01] [--light-speed C]\n"
+                 << " [--dt 0.001] [--softening 0.01] [--light-speed C] [--diag-every N]"
+                 << " [--fragments 6] [--frag-threshold 1.0] [--frag-efficiency 0.5] [--max-bodies N]\n"
                  << "An --output path ending in .nbody is written in the binary format.\n";
             return 0;
         }
         const char* options[] = {"--output", "--steps", "--sample-every", "--preset", "--e",
                                  "--seed", "--particles", "--gravity", "--theta", "--input",
                                  "--density", "--collisions", "--dt", "--softening",
-                                 "--light-speed"};
+                                 "--light-speed", "--fragments", "--frag-threshold", "--frag-efficiency",
+                                 "--max-bodies", "--diag-every"};
         if (find(begin(options), end(options), option) == end(options)) {
             throw invalid_argument("Unknown option: " + option);
         }
@@ -1175,6 +1468,8 @@ int run(int argc, char* argv[]) {
                 collisions = CollisionMode::None;
             } else if (value == "sinks") {
                 collisions = CollisionMode::Sinks;
+            } else if (value == "fragment") {
+                collisions = CollisionMode::Fragment;
             } else {
                 throw invalid_argument("Unknown collision mode: " + value);
             }
@@ -1200,6 +1495,22 @@ int run(int argc, char* argv[]) {
         } else if (option == "--seed") {
             seed = seed_value(value);
             has_seed = true;
+        } else if (option == "--fragments"){
+            fragments = finite_number(value, "Fragments");
+            if(fragments < 2){
+                throw invalid_argument("Number of fragments must be at least 2");
+            }
+        } else if (option == "--frag-threshold"){
+            frag_threshold = positive_number(value, "Fragment Threshold");
+        } else if (option == "--frag-efficiency"){
+            frag_efficiency = finite_number(value, "Fragment Efficiency");
+            if(frag_efficiency > 1.0 || frag_efficiency <= 0.0){
+                throw invalid_argument("Fragment efficiency must be greater than 0 and less than or equal to 1");
+            }
+        } else if (option == "--max-bodies"){
+            max_bodies = positive_integer(value);
+        } else if (option == "--diag-every"){
+            diag_every = positive_integer(value);
         } else {
             sample_every = positive_integer(value);
         }
@@ -1224,7 +1535,7 @@ int run(int argc, char* argv[]) {
         center_of_mass_frame(bodies);
     }
 
-    if (collisions == CollisionMode::Bounce || collisions == CollisionMode::Merge) {
+    if (collisions == CollisionMode::Bounce || collisions == CollisionMode::Merge || collisions == CollisionMode::Fragment) {
         for (const Body& body : bodies) {
             if (body.mass <= 0.0) {
                 throw invalid_argument("Massless bodies need --collisions sinks or none");
@@ -1232,11 +1543,19 @@ int run(int argc, char* argv[]) {
         }
     }
 
+    int capacity = (int)bodies.size();
+    if (collisions == CollisionMode::Fragment) {
+        capacity = max_bodies > 0 ? max_bodies : 4 * (int)bodies.size();
+        if (capacity < (int)bodies.size()) {
+            throw invalid_argument("--max-bodies is smaller than the number of bodies");
+        }
+    }
+
     ofstream output;
     BinaryTrajectoryWriter binary;
     bool binary_output = ends_with(output_path, ".nbody");
     if (binary_output) {
-        binary.open(output_path, (int)bodies.size());
+        binary.open(output_path, capacity);
     } else if (!output_path.empty()) {
         output.open(output_path);
         if (!output) {
@@ -1254,21 +1573,43 @@ int run(int argc, char* argv[]) {
 
     BarnesHut barnes_hut(theta);
     CollisionSolver solver;
+    FragmentParams frag_params;
+    frag_params.pieces = fragments;
+    frag_params.threshold = frag_threshold;
+    frag_params.efficiency = frag_efficiency;
+    solver.configure_fragmentation(frag_params, (int)bodies.size(), capacity, seed);
 
+    compute_forces(bodies, gravity, barnes_hut);
+    Diagnostics start;
+    if (diag_every > 0) {
+        start = measure(bodies);
+    }
     record(0);
     for(int step = 0; step < steps; step++){
-        if (gravity == "barnes-hut") {
-            barnes_hut.calc_acc(bodies);
-        } else {
-            calc_acc_direct(bodies);
-        }
-        black_hole_forces(bodies);
-        advance(bodies);
+        kick(bodies, 0.5 * dt);
+        drift(bodies, dt);
+        compute_forces(bodies, gravity, barnes_hut);
+        kick(bodies, 0.5 * dt);
+
         solver.collide(bodies, collisions, e);
+        if (!solver.last_contacts().empty()) {
+            compute_forces(bodies, gravity, barnes_hut);
+        }
 
         if ((step + 1) % sample_every == 0 || step == steps - 1) {
             record(step + 1);
         }
+
+        if (diag_every > 0 && ((step + 1) % diag_every == 0 || step == steps - 1)) {
+            Diagnostics now = measure(bodies);
+            cout << "Step " << step + 1
+                << "  E=" << now.total()
+                << "  dE/E0=" << (now.total() - start.total()) / fabs(start.total())
+                << "  |P|=" << sqrt(now.px*now.px + now.py*now.py + now.pz*now.pz)
+                << "  |L|=" << sqrt(now.lx*now.lx + now.ly*now.ly + now.lz*now.lz)
+                << '\n';
+        }
+
         if (step % 100 == 0) {
             cout << "Step: " << step << " (" << bodies.size() << " bodies)" << endl;
             cout << "Body " << bodies[0].id << " X: " << bodies[0].x << ", Y: " << bodies[0].y
