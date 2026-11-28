@@ -50,13 +50,18 @@ end of each line, not a backslash.
 | `--particles` | 1000 | Number of bodies in the `default` preset |
 | `--seed` | random | Seed for the `default` preset (0 to 4294967295); the seed used is printed |
 | `--density` | 300 | Density used to size bodies that don't give their own radius or density |
-| `--collisions` | `bounce` | `bounce`, `merge`, `sinks` (only black holes collide: they swallow bodies) or `none` (bodies pass through each other) |
+| `--collisions` | `bounce` | `bounce`, `merge`, `sinks`, `fragment` (only black holes collide: they swallow bodies) or `none` (bodies pass through each other) |
 | `--e` | 1.0 | Coefficient of restitution for `bounce`: 1 = perfectly elastic, 0 = perfectly inelastic |
 | `--gravity` | `direct` | `direct` (exact, O(N²)) or `barnes-hut` (approximate, O(N log N)) |
 | `--theta` | 0.5 | Barnes-Hut opening angle in (0, 2]; smaller is more accurate and slower |
 | `--dt` | 0.001 | Timestep |
 | `--light-speed` | | Speed of light: black holes then use the Paczyński–Wiita potential (see [Tidal disruption](#tidal-disruption-a-star-torn-apart-by-a-black-hole)) |
 | `--softening` | 0.01 | Gravitational softening length ε: forces use (r² + ε²) so close passes stay finite |
+| `--diag-every` | 0 | Calculate the energy, momentum, and change in energy at every Nth step |
+| `--fragments` | 6 | Number of fragments per destroyed pair in a fragment setting collision |
+| `--frag-threshold` | 1.0 | The threshold multiplier of the binding energy for which if the impact energy is higher, the body will fragment |
+| `--frag-efficiency` | 0.5 | Fraction of impact energy that becomes fragment energy |
+| `--max-bodies` | 0 | Sets the maximum number of bodies that can exist at a time. If the number of bodies reaches this value, no more fragmentation will occur. At the default value (0), the maximum capacity is 4 times the number of initial bodies |
 | `--output` | | Trajectory file: CSV, or the compact binary format if the name ends in `.nbody` |
 
 Output includes the initial state, each sampled state, and the final state even

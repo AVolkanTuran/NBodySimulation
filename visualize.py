@@ -595,12 +595,31 @@ class Viewer:
         else:
             if self.show_trails and self.trail_length() > 1:
                 start = self.index + 1 - self.trail_length()
-                # Bodies alive now were alive in every earlier frame, so these have no NaNs.
-                world = trajectory.positions(start, self.index + 1)[:, columns]
-                # Keep the newest point and every `stride`-th one before it.
-                trails = self.to_screen(world[::-1][::self.trail_stride(world)])
-                for points, k in zip(trails.transpose(1, 0, 2).tolist(), columns.tolist()):
-                    pygame.draw.lines(surface, self.trail_colors[k], False, points)
+                stop = self.index + 1
+
+                world = trajectory.positions(start, stop)[:, columns]
+                frame_indices = np.arange(start, stop)
+
+                # Activity mask: rows are frames, columns are currently visible bodies.
+                active = np.stack([
+                    trajectory.alive(f)[columns] for f in frame_indices
+                ])
+
+                for j, k in enumerate(columns.tolist()):
+                    body_world = world[:, j, :]
+
+                    valid = active[:, j] & np.isfinite(body_world).all(axis=1)
+                    body_world = body_world[valid]
+
+                    if len(body_world) < 2:
+                        continue
+
+                    stride = self.trail_stride(body_world[:, np.newaxis, :])
+                    trail_world = body_world[::-1][::stride]
+                    points = self.to_screen(trail_world).tolist()
+
+                    if len(points) >= 2:
+                        pygame.draw.lines(surface, self.trail_colors[k], False, points)
             self.draw_dots(surface, clip, columns, screen, magnification, depth, radii, holes)
 
         # Black holes go on top in both modes.
