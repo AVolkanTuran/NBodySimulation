@@ -410,27 +410,52 @@ frames = np.memmap("galaxies.nbody", frame, mode="r", offset=32)
 ## Benchmarks
 
 The CMake build also produces `bench_gravity`, which times the physics kernels.
-Run everything and save the results with:
+Five scripts in `benchmarks/` measure performance, save the results as CSV, and turn
+them into graphs. Build first (`cmake --build build`), then:
 
 ```powershell
-python benchmarks/run_benchmarks.py           # full run, about a minute
-python benchmarks/run_benchmarks.py --quick   # smaller sizes, a few seconds
+python benchmarks/run_benchmarks.py --all     # everything + graphs, ~15 minutes
+python benchmarks/run_benchmarks.py           # core suite only, ~3 minutes
+python benchmarks/run_benchmarks.py --quick   # small sizes, a few seconds
 ```
 
-| Benchmark | What it measures |
-| --- | --- |
-| `gravity_direct`, `gravity_barnes_hut` | Median time of one force calculation at N = 1k/5k/20k; Barnes-Hut also at θ = 0.3/0.5/0.8 with its RMS force error against direct summation |
-| `collisions` | Median time of one collision pass, and the number of contacts found |
-| `simulator_run` | Wall time of a whole seeded 1000-body, 2000-step run of the default preset, for each gravity method |
-| `viewer_load`, `viewer_frame_*` | Loading a 1000-body trajectory, and the viewer's median/p95 frame time with trails on and off |
+| Script | What it measures | Graph |
+| --- | --- | --- |
+| `run_benchmarks.py` | Direct vs Barnes-Hut gravity (θ = 0.3/0.5/0.8, with RMS force error) and collisions at N = 1k–100k; a whole 1000-body run; viewer frame times | `gravity_vs_n.png`, `theta_tradeoff.png` |
+| `bench_scaling.py` | The same kernels at 1, 2, 4, … 32 threads (`OMP_NUM_THREADS`), N = 20k and 200k | `thread_scaling.png` |
+| `bench_scenarios.py` | Time per step of the galaxy collision and tidal disruption, using the exact command each scenario script prints, on all threads and on 1 | `scenarios.png` |
+| `bench_history.py` | Builds old commits into `build/history/` (via `git archive`; your working tree is untouched) and times the same workloads on each | `history.png` |
+| `plot_benchmarks.py` | Reads the newest results file of each suite and saves the graphs to `benchmarks/plots/` (needs matplotlib) | |
 
-Each run is saved to `benchmarks/results/<date>_<commit>.csv`. Every row records
-the commit (with `-dirty` if there were uncommitted changes), CPU and thread
-count, so results from different commits or machines can be compared. Use
-`OMP_NUM_THREADS` to measure scaling, e.g. `$env:OMP_NUM_THREADS=1` in
-PowerShell. The individual scripts (`benchmarks/bench_gravity.cpp`,
-`benchmarks/bench_viewer.py`) print the same CSV rows to stdout and can be
-run on their own.
+Results go to `benchmarks/results/<date>_<commit>_<suite>.csv`, one measurement
+per row. Every row records the commit (`-dirty` if there were uncommitted
+changes), CPU and thread count, so runs from different commits or machines can be
+compared. To graph a particular file: `python benchmarks/plot_benchmarks.py
+--scaling benchmarks/results/<file>.csv`.
+
+**Hybrid CPUs on Windows.** Windows 11 runs background processes on the slow
+efficiency cores of Intel 12th-gen-and-later chips. A 1-thread benchmark started
+from a script then runs ~3× slower than on a performance core, which makes every
+speedup look ~3× too good. The scripts opt their processes out of this power
+throttling (`full_speed()` in `benchmarks/common.py`).
+
+### Results (Intel Core, 8 performance + 16 efficiency cores, 32 threads)
+
+From the files in `benchmarks/results/` dated 2026-11-28:
+
+- **Barnes-Hut vs direct:** at N = 100,000, one force calculation takes 3.5 s
+  direct and 90 ms with Barnes-Hut (θ = 0.5, 0.5% force error): 38× faster.
+  Barnes-Hut pulls ahead between N = 2,000 and 5,000.
+- **Thread scaling:** 32 threads make Barnes-Hut 12× faster, direct gravity 9×
+  and collisions 8×. Scaling is close to ideal up to 4 threads and flattens after
+  8, once threads spill onto the efficiency cores and hyperthreads.
+- **Scenarios:** the 80,000-body galaxy collision takes 50 ms per step (475 ms on
+  1 thread); the 30,000-body tidal disruption 15 ms (135 ms on 1 thread).
+- **History:** the 1000-body default run went from 34.5 s serial (ad093cb on 1
+  thread) to 4.4 s with OpenMP to 0.43 s after Barnes-Hut and grid collisions
+  (efc5202), mostly from replacing O(N²) collision checks and `pow()`. Starting
+  32 threads every step made the 9-body solar system 45× slower (efc5202: 7.7 s vs
+  0.17 s on 1 thread) until the small-N threshold (d48a234: 0.19 s).
 
 ## Tests
 
