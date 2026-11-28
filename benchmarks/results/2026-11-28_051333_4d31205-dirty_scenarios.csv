@@ -1,0 +1,5 @@
+timestamp,commit,cpu,logical_cpus,benchmark,config,metric,value,unit
+2026-11-28T05:13:33,4d31205-dirty,"Intel64 Family 6 Model 183 Stepping 1, GenuineIntel",32,galaxy_collision,N=80002 threads=32,step_time,49.8965,ms
+2026-11-28T05:13:33,4d31205-dirty,"Intel64 Family 6 Model 183 Stepping 1, GenuineIntel",32,galaxy_collision,N=80002 threads=1,step_time,474.534,ms
+2026-11-28T05:13:33,4d31205-dirty,"Intel64 Family 6 Model 183 Stepping 1, GenuineIntel",32,tidal_disruption,N=30001 threads=32,step_time,14.9521,ms
+2026-11-28T05:13:33,4d31205-dirty,"Intel64 Family 6 Model 183 Stepping 1, GenuineIntel",32,tidal_disruption,N=30001 threads=1,step_time,134.912,ms
