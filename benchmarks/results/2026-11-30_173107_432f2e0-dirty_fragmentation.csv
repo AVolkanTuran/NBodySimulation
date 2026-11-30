@@ -1,0 +1,57 @@
+timestamp,commit,cpu,logical_cpus,benchmark,config,metric,value,unit
+2026-11-30T17:31:07,432f2e0-dirty,"Intel64 Family 6 Model 170 Stepping 4, GenuineIntel",22,collisions_bounce,disk N=10001 threads=1,time,16.5908,ms
+2026-11-30T17:31:07,432f2e0-dirty,"Intel64 Family 6 Model 170 Stepping 4, GenuineIntel",22,collisions_bounce,disk N=10001 threads=1,contacts,37,pairs
+2026-11-30T17:31:07,432f2e0-dirty,"Intel64 Family 6 Model 170 Stepping 4, GenuineIntel",22,collisions_bounce,disk N=10001 threads=1,bodies_after,10001,bodies
+2026-11-30T17:31:07,432f2e0-dirty,"Intel64 Family 6 Model 170 Stepping 4, GenuineIntel",22,collisions_merge,disk N=10001 threads=1,time,16.473,ms
+2026-11-30T17:31:07,432f2e0-dirty,"Intel64 Family 6 Model 170 Stepping 4, GenuineIntel",22,collisions_merge,disk N=10001 threads=1,contacts,37,pairs
+2026-11-30T17:31:07,432f2e0-dirty,"Intel64 Family 6 Model 170 Stepping 4, GenuineIntel",22,collisions_merge,disk N=10001 threads=1,bodies_after,9964,bodies
+2026-11-30T17:31:07,432f2e0-dirty,"Intel64 Family 6 Model 170 Stepping 4, GenuineIntel",22,collisions_fragment,disk N=10001 threads=1,time,16.3122,ms
+2026-11-30T17:31:07,432f2e0-dirty,"Intel64 Family 6 Model 170 Stepping 4, GenuineIntel",22,collisions_fragment,disk N=10001 threads=1,contacts,37,pairs
+2026-11-30T17:31:07,432f2e0-dirty,"Intel64 Family 6 Model 170 Stepping 4, GenuineIntel",22,collisions_fragment,disk N=10001 threads=1,bodies_after,10045,bodies
+2026-11-30T17:31:07,432f2e0-dirty,"Intel64 Family 6 Model 170 Stepping 4, GenuineIntel",22,collisions_bounce,disk N=10001 threads=22,time,1.5733,ms
+2026-11-30T17:31:07,432f2e0-dirty,"Intel64 Family 6 Model 170 Stepping 4, GenuineIntel",22,collisions_bounce,disk N=10001 threads=22,contacts,37,pairs
+2026-11-30T17:31:07,432f2e0-dirty,"Intel64 Family 6 Model 170 Stepping 4, GenuineIntel",22,collisions_bounce,disk N=10001 threads=22,bodies_after,10001,bodies
+2026-11-30T17:31:07,432f2e0-dirty,"Intel64 Family 6 Model 170 Stepping 4, GenuineIntel",22,collisions_merge,disk N=10001 threads=22,time,1.7024,ms
+2026-11-30T17:31:07,432f2e0-dirty,"Intel64 Family 6 Model 170 Stepping 4, GenuineIntel",22,collisions_merge,disk N=10001 threads=22,contacts,37,pairs
+2026-11-30T17:31:07,432f2e0-dirty,"Intel64 Family 6 Model 170 Stepping 4, GenuineIntel",22,collisions_merge,disk N=10001 threads=22,bodies_after,9964,bodies
+2026-11-30T17:31:07,432f2e0-dirty,"Intel64 Family 6 Model 170 Stepping 4, GenuineIntel",22,collisions_fragment,disk N=10001 threads=22,time,1.8187,ms
+2026-11-30T17:31:07,432f2e0-dirty,"Intel64 Family 6 Model 170 Stepping 4, GenuineIntel",22,collisions_fragment,disk N=10001 threads=22,contacts,37,pairs
+2026-11-30T17:31:07,432f2e0-dirty,"Intel64 Family 6 Model 170 Stepping 4, GenuineIntel",22,collisions_fragment,disk N=10001 threads=22,bodies_after,10045,bodies
+2026-11-30T17:31:07,432f2e0-dirty,"Intel64 Family 6 Model 170 Stepping 4, GenuineIntel",22,step_none,disk N=10000 threads=1,step_time,122.717,ms
+2026-11-30T17:31:07,432f2e0-dirty,"Intel64 Family 6 Model 170 Stepping 4, GenuineIntel",22,step_none,disk N=10000 threads=1,bodies_at_step_200,10001,bodies
+2026-11-30T17:31:07,432f2e0-dirty,"Intel64 Family 6 Model 170 Stepping 4, GenuineIntel",22,step_bounce,disk N=10000 threads=1,step_time,251.535,ms
+2026-11-30T17:31:07,432f2e0-dirty,"Intel64 Family 6 Model 170 Stepping 4, GenuineIntel",22,step_bounce,disk N=10000 threads=1,bodies_at_step_200,10001,bodies
+2026-11-30T17:31:07,432f2e0-dirty,"Intel64 Family 6 Model 170 Stepping 4, GenuineIntel",22,step_merge,disk N=10000 threads=1,step_time,224.217,ms
+2026-11-30T17:31:07,432f2e0-dirty,"Intel64 Family 6 Model 170 Stepping 4, GenuineIntel",22,step_merge,disk N=10000 threads=1,bodies_at_step_200,8663,bodies
+2026-11-30T17:31:07,432f2e0-dirty,"Intel64 Family 6 Model 170 Stepping 4, GenuineIntel",22,step_fragment,disk N=10000 threads=1,step_time,3283.51,ms
+2026-11-30T17:31:07,432f2e0-dirty,"Intel64 Family 6 Model 170 Stepping 4, GenuineIntel",22,step_fragment,disk N=10000 threads=1,bodies_at_step_200,50005,bodies
+2026-11-30T17:31:07,432f2e0-dirty,"Intel64 Family 6 Model 170 Stepping 4, GenuineIntel",22,step_none,disk N=10000 threads=22,step_time,9.98222,ms
+2026-11-30T17:31:07,432f2e0-dirty,"Intel64 Family 6 Model 170 Stepping 4, GenuineIntel",22,step_none,disk N=10000 threads=22,bodies_at_step_200,10001,bodies
+2026-11-30T17:31:07,432f2e0-dirty,"Intel64 Family 6 Model 170 Stepping 4, GenuineIntel",22,step_bounce,disk N=10000 threads=22,step_time,21.7053,ms
+2026-11-30T17:31:07,432f2e0-dirty,"Intel64 Family 6 Model 170 Stepping 4, GenuineIntel",22,step_bounce,disk N=10000 threads=22,bodies_at_step_200,10001,bodies
+2026-11-30T17:31:07,432f2e0-dirty,"Intel64 Family 6 Model 170 Stepping 4, GenuineIntel",22,step_merge,disk N=10000 threads=22,step_time,19.8405,ms
+2026-11-30T17:31:07,432f2e0-dirty,"Intel64 Family 6 Model 170 Stepping 4, GenuineIntel",22,step_merge,disk N=10000 threads=22,bodies_at_step_200,8663,bodies
+2026-11-30T17:31:07,432f2e0-dirty,"Intel64 Family 6 Model 170 Stepping 4, GenuineIntel",22,step_fragment,disk N=10000 threads=22,step_time,307.26,ms
+2026-11-30T17:31:07,432f2e0-dirty,"Intel64 Family 6 Model 170 Stepping 4, GenuineIntel",22,step_fragment,disk N=10000 threads=22,bodies_at_step_200,50005,bodies
+2026-11-30T17:31:07,432f2e0-dirty,"Intel64 Family 6 Model 170 Stepping 4, GenuineIntel",22,scaling_bounce,disk N=2500 threads=22,step_time,3.22939,ms
+2026-11-30T17:31:07,432f2e0-dirty,"Intel64 Family 6 Model 170 Stepping 4, GenuineIntel",22,scaling_bounce,disk N=2500 threads=22,bodies_at_step_200,2501,bodies
+2026-11-30T17:31:07,432f2e0-dirty,"Intel64 Family 6 Model 170 Stepping 4, GenuineIntel",22,scaling_fragment,disk N=2500 threads=22,step_time,40.7727,ms
+2026-11-30T17:31:07,432f2e0-dirty,"Intel64 Family 6 Model 170 Stepping 4, GenuineIntel",22,scaling_fragment,disk N=2500 threads=22,bodies_at_step_200,12505,bodies
+2026-11-30T17:31:07,432f2e0-dirty,"Intel64 Family 6 Model 170 Stepping 4, GenuineIntel",22,scaling_bounce,disk N=5000 threads=22,step_time,8.33803,ms
+2026-11-30T17:31:07,432f2e0-dirty,"Intel64 Family 6 Model 170 Stepping 4, GenuineIntel",22,scaling_bounce,disk N=5000 threads=22,bodies_at_step_200,5001,bodies
+2026-11-30T17:31:07,432f2e0-dirty,"Intel64 Family 6 Model 170 Stepping 4, GenuineIntel",22,scaling_fragment,disk N=5000 threads=22,step_time,129.095,ms
+2026-11-30T17:31:07,432f2e0-dirty,"Intel64 Family 6 Model 170 Stepping 4, GenuineIntel",22,scaling_fragment,disk N=5000 threads=22,bodies_at_step_200,25005,bodies
+2026-11-30T17:31:07,432f2e0-dirty,"Intel64 Family 6 Model 170 Stepping 4, GenuineIntel",22,scaling_bounce,disk N=10000 threads=22,step_time,21.2697,ms
+2026-11-30T17:31:07,432f2e0-dirty,"Intel64 Family 6 Model 170 Stepping 4, GenuineIntel",22,scaling_bounce,disk N=10000 threads=22,bodies_at_step_200,10001,bodies
+2026-11-30T17:31:07,432f2e0-dirty,"Intel64 Family 6 Model 170 Stepping 4, GenuineIntel",22,scaling_fragment,disk N=10000 threads=22,step_time,308.204,ms
+2026-11-30T17:31:07,432f2e0-dirty,"Intel64 Family 6 Model 170 Stepping 4, GenuineIntel",22,scaling_fragment,disk N=10000 threads=22,bodies_at_step_200,50005,bodies
+2026-11-30T17:31:07,432f2e0-dirty,"Intel64 Family 6 Model 170 Stepping 4, GenuineIntel",22,scaling_bounce,disk N=20000 threads=22,step_time,52.9352,ms
+2026-11-30T17:31:07,432f2e0-dirty,"Intel64 Family 6 Model 170 Stepping 4, GenuineIntel",22,scaling_bounce,disk N=20000 threads=22,bodies_at_step_200,20001,bodies
+2026-11-30T17:31:07,432f2e0-dirty,"Intel64 Family 6 Model 170 Stepping 4, GenuineIntel",22,scaling_fragment,disk N=20000 threads=22,step_time,536.765,ms
+2026-11-30T17:31:07,432f2e0-dirty,"Intel64 Family 6 Model 170 Stepping 4, GenuineIntel",22,scaling_fragment,disk N=20000 threads=22,bodies_at_step_200,100005,bodies
+2026-11-30T17:31:07,432f2e0-dirty,"Intel64 Family 6 Model 170 Stepping 4, GenuineIntel",22,pieces_fragment,disk N=10000 pieces=2 threads=22,step_time,22.8684,ms
+2026-11-30T17:31:07,432f2e0-dirty,"Intel64 Family 6 Model 170 Stepping 4, GenuineIntel",22,pieces_fragment,disk N=10000 pieces=2 threads=22,bodies_at_step_200,10001,bodies
+2026-11-30T17:31:07,432f2e0-dirty,"Intel64 Family 6 Model 170 Stepping 4, GenuineIntel",22,pieces_fragment,disk N=10000 pieces=6 threads=22,step_time,321.279,ms
+2026-11-30T17:31:07,432f2e0-dirty,"Intel64 Family 6 Model 170 Stepping 4, GenuineIntel",22,pieces_fragment,disk N=10000 pieces=6 threads=22,bodies_at_step_200,50005,bodies
+2026-11-30T17:31:07,432f2e0-dirty,"Intel64 Family 6 Model 170 Stepping 4, GenuineIntel",22,pieces_fragment,disk N=10000 pieces=12 threads=22,step_time,216.603,ms
+2026-11-30T17:31:07,432f2e0-dirty,"Intel64 Family 6 Model 170 Stepping 4, GenuineIntel",22,pieces_fragment,disk N=10000 pieces=12 threads=22,bodies_at_step_200,50001,bodies
