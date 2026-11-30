@@ -1,0 +1,25 @@
+timestamp,commit,cpu,logical_cpus,benchmark,config,metric,value,unit
+2026-11-30T17:12:16,432f2e0-dirty,"Intel64 Family 6 Model 170 Stepping 4, GenuineIntel",22,tree_walk_schedule,random N=80000 schedule=static threads=22,time,142.601,ms
+2026-11-30T17:12:16,432f2e0-dirty,"Intel64 Family 6 Model 170 Stepping 4, GenuineIntel",22,tree_walk_schedule,random N=80000 schedule=static-64 threads=22,time,142.086,ms
+2026-11-30T17:12:16,432f2e0-dirty,"Intel64 Family 6 Model 170 Stepping 4, GenuineIntel",22,tree_walk_schedule,random N=80000 schedule=dynamic-1 threads=22,time,121.35,ms
+2026-11-30T17:12:16,432f2e0-dirty,"Intel64 Family 6 Model 170 Stepping 4, GenuineIntel",22,tree_walk_schedule,random N=80000 schedule=dynamic-16 threads=22,time,115.183,ms
+2026-11-30T17:12:16,432f2e0-dirty,"Intel64 Family 6 Model 170 Stepping 4, GenuineIntel",22,tree_walk_schedule,random N=80000 schedule=dynamic-64 threads=22,time,116.519,ms
+2026-11-30T17:12:16,432f2e0-dirty,"Intel64 Family 6 Model 170 Stepping 4, GenuineIntel",22,tree_walk_schedule,random N=80000 schedule=dynamic-256 threads=22,time,117.055,ms
+2026-11-30T17:12:16,432f2e0-dirty,"Intel64 Family 6 Model 170 Stepping 4, GenuineIntel",22,tree_walk_schedule,random N=80000 schedule=guided threads=22,time,125.773,ms
+2026-11-30T17:12:16,432f2e0-dirty,"Intel64 Family 6 Model 170 Stepping 4, GenuineIntel",22,tree_walk_schedule,random N=80000 schedule=guided-64 threads=22,time,122.164,ms
+2026-11-30T17:12:16,432f2e0-dirty,"Intel64 Family 6 Model 170 Stepping 4, GenuineIntel",22,tree_walk_schedule,galaxy N=80002 schedule=static threads=22,time,106.117,ms
+2026-11-30T17:12:16,432f2e0-dirty,"Intel64 Family 6 Model 170 Stepping 4, GenuineIntel",22,tree_walk_schedule,galaxy N=80002 schedule=static-64 threads=22,time,92.1146,ms
+2026-11-30T17:12:16,432f2e0-dirty,"Intel64 Family 6 Model 170 Stepping 4, GenuineIntel",22,tree_walk_schedule,galaxy N=80002 schedule=dynamic-1 threads=22,time,67.9897,ms
+2026-11-30T17:12:16,432f2e0-dirty,"Intel64 Family 6 Model 170 Stepping 4, GenuineIntel",22,tree_walk_schedule,galaxy N=80002 schedule=dynamic-16 threads=22,time,67.1164,ms
+2026-11-30T17:12:16,432f2e0-dirty,"Intel64 Family 6 Model 170 Stepping 4, GenuineIntel",22,tree_walk_schedule,galaxy N=80002 schedule=dynamic-64 threads=22,time,64.3989,ms
+2026-11-30T17:12:16,432f2e0-dirty,"Intel64 Family 6 Model 170 Stepping 4, GenuineIntel",22,tree_walk_schedule,galaxy N=80002 schedule=dynamic-256 threads=22,time,67.5406,ms
+2026-11-30T17:12:16,432f2e0-dirty,"Intel64 Family 6 Model 170 Stepping 4, GenuineIntel",22,tree_walk_schedule,galaxy N=80002 schedule=guided threads=22,time,88.5458,ms
+2026-11-30T17:12:16,432f2e0-dirty,"Intel64 Family 6 Model 170 Stepping 4, GenuineIntel",22,tree_walk_schedule,galaxy N=80002 schedule=guided-64 threads=22,time,85.2302,ms
+2026-11-30T17:12:16,432f2e0-dirty,"Intel64 Family 6 Model 170 Stepping 4, GenuineIntel",22,tree_walk_schedule,disk N=40001 schedule=static threads=22,time,75.3117,ms
+2026-11-30T17:12:16,432f2e0-dirty,"Intel64 Family 6 Model 170 Stepping 4, GenuineIntel",22,tree_walk_schedule,disk N=40001 schedule=static-64 threads=22,time,69.6645,ms
+2026-11-30T17:12:16,432f2e0-dirty,"Intel64 Family 6 Model 170 Stepping 4, GenuineIntel",22,tree_walk_schedule,disk N=40001 schedule=dynamic-1 threads=22,time,50.0342,ms
+2026-11-30T17:12:16,432f2e0-dirty,"Intel64 Family 6 Model 170 Stepping 4, GenuineIntel",22,tree_walk_schedule,disk N=40001 schedule=dynamic-16 threads=22,time,50.0272,ms
+2026-11-30T17:12:16,432f2e0-dirty,"Intel64 Family 6 Model 170 Stepping 4, GenuineIntel",22,tree_walk_schedule,disk N=40001 schedule=dynamic-64 threads=22,time,49.3542,ms
+2026-11-30T17:12:16,432f2e0-dirty,"Intel64 Family 6 Model 170 Stepping 4, GenuineIntel",22,tree_walk_schedule,disk N=40001 schedule=dynamic-256 threads=22,time,52.4625,ms
+2026-11-30T17:12:16,432f2e0-dirty,"Intel64 Family 6 Model 170 Stepping 4, GenuineIntel",22,tree_walk_schedule,disk N=40001 schedule=guided threads=22,time,53.0303,ms
+2026-11-30T17:12:16,432f2e0-dirty,"Intel64 Family 6 Model 170 Stepping 4, GenuineIntel",22,tree_walk_schedule,disk N=40001 schedule=guided-64 threads=22,time,51.9579,ms

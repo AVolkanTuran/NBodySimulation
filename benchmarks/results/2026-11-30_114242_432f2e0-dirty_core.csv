@@ -1,0 +1,72 @@
+timestamp,commit,cpu,logical_cpus,benchmark,config,metric,value,unit
+2026-11-30T11:42:42,432f2e0-dirty,"Intel64 Family 6 Model 170 Stepping 4, GenuineIntel",22,environment,,omp_threads,16,threads
+2026-11-30T11:42:42,432f2e0-dirty,"Intel64 Family 6 Model 170 Stepping 4, GenuineIntel",22,gravity_direct,N=1000,time,7.066,ms
+2026-11-30T11:42:42,432f2e0-dirty,"Intel64 Family 6 Model 170 Stepping 4, GenuineIntel",22,gravity_barnes_hut,N=1000 theta=0.3,time,2.9343,ms
+2026-11-30T11:42:42,432f2e0-dirty,"Intel64 Family 6 Model 170 Stepping 4, GenuineIntel",22,gravity_barnes_hut,N=1000 theta=0.3,rms_force_error,0.00097898,fraction
+2026-11-30T11:42:42,432f2e0-dirty,"Intel64 Family 6 Model 170 Stepping 4, GenuineIntel",22,gravity_barnes_hut,N=1000 theta=0.5,time,1.1635,ms
+2026-11-30T11:42:42,432f2e0-dirty,"Intel64 Family 6 Model 170 Stepping 4, GenuineIntel",22,gravity_barnes_hut,N=1000 theta=0.5,rms_force_error,0.00487268,fraction
+2026-11-30T11:42:42,432f2e0-dirty,"Intel64 Family 6 Model 170 Stepping 4, GenuineIntel",22,gravity_barnes_hut,N=1000 theta=0.8,time,0.6078,ms
+2026-11-30T11:42:42,432f2e0-dirty,"Intel64 Family 6 Model 170 Stepping 4, GenuineIntel",22,gravity_barnes_hut,N=1000 theta=0.8,rms_force_error,0.0202983,fraction
+2026-11-30T11:42:42,432f2e0-dirty,"Intel64 Family 6 Model 170 Stepping 4, GenuineIntel",22,collisions,N=1000,time,0.0909,ms
+2026-11-30T11:42:42,432f2e0-dirty,"Intel64 Family 6 Model 170 Stepping 4, GenuineIntel",22,collisions,N=1000,contacts,0,pairs
+2026-11-30T11:42:42,432f2e0-dirty,"Intel64 Family 6 Model 170 Stepping 4, GenuineIntel",22,gravity_direct,N=2000,time,4.635,ms
+2026-11-30T11:42:42,432f2e0-dirty,"Intel64 Family 6 Model 170 Stepping 4, GenuineIntel",22,gravity_barnes_hut,N=2000 theta=0.3,time,4.5305,ms
+2026-11-30T11:42:42,432f2e0-dirty,"Intel64 Family 6 Model 170 Stepping 4, GenuineIntel",22,gravity_barnes_hut,N=2000 theta=0.3,rms_force_error,0.000826467,fraction
+2026-11-30T11:42:42,432f2e0-dirty,"Intel64 Family 6 Model 170 Stepping 4, GenuineIntel",22,gravity_barnes_hut,N=2000 theta=0.5,time,1.9849,ms
+2026-11-30T11:42:42,432f2e0-dirty,"Intel64 Family 6 Model 170 Stepping 4, GenuineIntel",22,gravity_barnes_hut,N=2000 theta=0.5,rms_force_error,0.00465155,fraction
+2026-11-30T11:42:42,432f2e0-dirty,"Intel64 Family 6 Model 170 Stepping 4, GenuineIntel",22,gravity_barnes_hut,N=2000 theta=0.8,time,0.9791,ms
+2026-11-30T11:42:42,432f2e0-dirty,"Intel64 Family 6 Model 170 Stepping 4, GenuineIntel",22,gravity_barnes_hut,N=2000 theta=0.8,rms_force_error,0.0184879,fraction
+2026-11-30T11:42:42,432f2e0-dirty,"Intel64 Family 6 Model 170 Stepping 4, GenuineIntel",22,collisions,N=2000,time,0.1464,ms
+2026-11-30T11:42:42,432f2e0-dirty,"Intel64 Family 6 Model 170 Stepping 4, GenuineIntel",22,collisions,N=2000,contacts,1,pairs
+2026-11-30T11:42:42,432f2e0-dirty,"Intel64 Family 6 Model 170 Stepping 4, GenuineIntel",22,gravity_direct,N=5000,time,23.6732,ms
+2026-11-30T11:42:42,432f2e0-dirty,"Intel64 Family 6 Model 170 Stepping 4, GenuineIntel",22,gravity_barnes_hut,N=5000 theta=0.3,time,14.5533,ms
+2026-11-30T11:42:42,432f2e0-dirty,"Intel64 Family 6 Model 170 Stepping 4, GenuineIntel",22,gravity_barnes_hut,N=5000 theta=0.3,rms_force_error,0.00098922,fraction
+2026-11-30T11:42:42,432f2e0-dirty,"Intel64 Family 6 Model 170 Stepping 4, GenuineIntel",22,gravity_barnes_hut,N=5000 theta=0.5,time,5.4536,ms
+2026-11-30T11:42:42,432f2e0-dirty,"Intel64 Family 6 Model 170 Stepping 4, GenuineIntel",22,gravity_barnes_hut,N=5000 theta=0.5,rms_force_error,0.00523034,fraction
+2026-11-30T11:42:42,432f2e0-dirty,"Intel64 Family 6 Model 170 Stepping 4, GenuineIntel",22,gravity_barnes_hut,N=5000 theta=0.8,time,2.3166,ms
+2026-11-30T11:42:42,432f2e0-dirty,"Intel64 Family 6 Model 170 Stepping 4, GenuineIntel",22,gravity_barnes_hut,N=5000 theta=0.8,rms_force_error,0.0195299,fraction
+2026-11-30T11:42:42,432f2e0-dirty,"Intel64 Family 6 Model 170 Stepping 4, GenuineIntel",22,collisions,N=5000,time,0.3584,ms
+2026-11-30T11:42:42,432f2e0-dirty,"Intel64 Family 6 Model 170 Stepping 4, GenuineIntel",22,collisions,N=5000,contacts,1,pairs
+2026-11-30T11:42:42,432f2e0-dirty,"Intel64 Family 6 Model 170 Stepping 4, GenuineIntel",22,gravity_direct,N=10000,time,74.4135,ms
+2026-11-30T11:42:42,432f2e0-dirty,"Intel64 Family 6 Model 170 Stepping 4, GenuineIntel",22,gravity_barnes_hut,N=10000 theta=0.3,time,34.1476,ms
+2026-11-30T11:42:42,432f2e0-dirty,"Intel64 Family 6 Model 170 Stepping 4, GenuineIntel",22,gravity_barnes_hut,N=10000 theta=0.3,rms_force_error,0.00101047,fraction
+2026-11-30T11:42:42,432f2e0-dirty,"Intel64 Family 6 Model 170 Stepping 4, GenuineIntel",22,gravity_barnes_hut,N=10000 theta=0.5,time,11.5807,ms
+2026-11-30T11:42:42,432f2e0-dirty,"Intel64 Family 6 Model 170 Stepping 4, GenuineIntel",22,gravity_barnes_hut,N=10000 theta=0.5,rms_force_error,0.00513864,fraction
+2026-11-30T11:42:42,432f2e0-dirty,"Intel64 Family 6 Model 170 Stepping 4, GenuineIntel",22,gravity_barnes_hut,N=10000 theta=0.8,time,4.5366,ms
+2026-11-30T11:42:42,432f2e0-dirty,"Intel64 Family 6 Model 170 Stepping 4, GenuineIntel",22,gravity_barnes_hut,N=10000 theta=0.8,rms_force_error,0.017626,fraction
+2026-11-30T11:42:42,432f2e0-dirty,"Intel64 Family 6 Model 170 Stepping 4, GenuineIntel",22,collisions,N=10000,time,0.7988,ms
+2026-11-30T11:42:42,432f2e0-dirty,"Intel64 Family 6 Model 170 Stepping 4, GenuineIntel",22,collisions,N=10000,contacts,19,pairs
+2026-11-30T11:42:42,432f2e0-dirty,"Intel64 Family 6 Model 170 Stepping 4, GenuineIntel",22,gravity_direct,N=20000,time,266.167,ms
+2026-11-30T11:42:42,432f2e0-dirty,"Intel64 Family 6 Model 170 Stepping 4, GenuineIntel",22,gravity_barnes_hut,N=20000 theta=0.3,time,81.1326,ms
+2026-11-30T11:42:42,432f2e0-dirty,"Intel64 Family 6 Model 170 Stepping 4, GenuineIntel",22,gravity_barnes_hut,N=20000 theta=0.3,rms_force_error,0.00109304,fraction
+2026-11-30T11:42:42,432f2e0-dirty,"Intel64 Family 6 Model 170 Stepping 4, GenuineIntel",22,gravity_barnes_hut,N=20000 theta=0.5,time,26.2495,ms
+2026-11-30T11:42:42,432f2e0-dirty,"Intel64 Family 6 Model 170 Stepping 4, GenuineIntel",22,gravity_barnes_hut,N=20000 theta=0.5,rms_force_error,0.0052656,fraction
+2026-11-30T11:42:42,432f2e0-dirty,"Intel64 Family 6 Model 170 Stepping 4, GenuineIntel",22,gravity_barnes_hut,N=20000 theta=0.8,time,9.7835,ms
+2026-11-30T11:42:42,432f2e0-dirty,"Intel64 Family 6 Model 170 Stepping 4, GenuineIntel",22,gravity_barnes_hut,N=20000 theta=0.8,rms_force_error,0.0175089,fraction
+2026-11-30T11:42:42,432f2e0-dirty,"Intel64 Family 6 Model 170 Stepping 4, GenuineIntel",22,collisions,N=20000,time,1.595,ms
+2026-11-30T11:42:42,432f2e0-dirty,"Intel64 Family 6 Model 170 Stepping 4, GenuineIntel",22,collisions,N=20000,contacts,130,pairs
+2026-11-30T11:42:42,432f2e0-dirty,"Intel64 Family 6 Model 170 Stepping 4, GenuineIntel",22,gravity_direct,N=50000,time,1750.29,ms
+2026-11-30T11:42:42,432f2e0-dirty,"Intel64 Family 6 Model 170 Stepping 4, GenuineIntel",22,gravity_barnes_hut,N=50000 theta=0.3,time,252.228,ms
+2026-11-30T11:42:42,432f2e0-dirty,"Intel64 Family 6 Model 170 Stepping 4, GenuineIntel",22,gravity_barnes_hut,N=50000 theta=0.3,rms_force_error,0.00114848,fraction
+2026-11-30T11:42:42,432f2e0-dirty,"Intel64 Family 6 Model 170 Stepping 4, GenuineIntel",22,gravity_barnes_hut,N=50000 theta=0.5,time,76.5784,ms
+2026-11-30T11:42:42,432f2e0-dirty,"Intel64 Family 6 Model 170 Stepping 4, GenuineIntel",22,gravity_barnes_hut,N=50000 theta=0.5,rms_force_error,0.00536311,fraction
+2026-11-30T11:42:42,432f2e0-dirty,"Intel64 Family 6 Model 170 Stepping 4, GenuineIntel",22,gravity_barnes_hut,N=50000 theta=0.8,time,28.2714,ms
+2026-11-30T11:42:42,432f2e0-dirty,"Intel64 Family 6 Model 170 Stepping 4, GenuineIntel",22,gravity_barnes_hut,N=50000 theta=0.8,rms_force_error,0.0172687,fraction
+2026-11-30T11:42:42,432f2e0-dirty,"Intel64 Family 6 Model 170 Stepping 4, GenuineIntel",22,collisions,N=50000,time,4.5012,ms
+2026-11-30T11:42:42,432f2e0-dirty,"Intel64 Family 6 Model 170 Stepping 4, GenuineIntel",22,collisions,N=50000,contacts,865,pairs
+2026-11-30T11:42:42,432f2e0-dirty,"Intel64 Family 6 Model 170 Stepping 4, GenuineIntel",22,gravity_direct,N=100000,time,6969.89,ms
+2026-11-30T11:42:42,432f2e0-dirty,"Intel64 Family 6 Model 170 Stepping 4, GenuineIntel",22,gravity_barnes_hut,N=100000 theta=0.3,time,612.4,ms
+2026-11-30T11:42:42,432f2e0-dirty,"Intel64 Family 6 Model 170 Stepping 4, GenuineIntel",22,gravity_barnes_hut,N=100000 theta=0.3,rms_force_error,0.00110343,fraction
+2026-11-30T11:42:42,432f2e0-dirty,"Intel64 Family 6 Model 170 Stepping 4, GenuineIntel",22,gravity_barnes_hut,N=100000 theta=0.5,time,180.327,ms
+2026-11-30T11:42:42,432f2e0-dirty,"Intel64 Family 6 Model 170 Stepping 4, GenuineIntel",22,gravity_barnes_hut,N=100000 theta=0.5,rms_force_error,0.00521708,fraction
+2026-11-30T11:42:42,432f2e0-dirty,"Intel64 Family 6 Model 170 Stepping 4, GenuineIntel",22,gravity_barnes_hut,N=100000 theta=0.8,time,63.9471,ms
+2026-11-30T11:42:42,432f2e0-dirty,"Intel64 Family 6 Model 170 Stepping 4, GenuineIntel",22,gravity_barnes_hut,N=100000 theta=0.8,rms_force_error,0.0168605,fraction
+2026-11-30T11:42:42,432f2e0-dirty,"Intel64 Family 6 Model 170 Stepping 4, GenuineIntel",22,collisions,N=100000,time,9.8638,ms
+2026-11-30T11:42:42,432f2e0-dirty,"Intel64 Family 6 Model 170 Stepping 4, GenuineIntel",22,collisions,N=100000,contacts,3378,pairs
+2026-11-30T11:42:42,432f2e0-dirty,"Intel64 Family 6 Model 170 Stepping 4, GenuineIntel",22,simulator_run,N=1000 steps=2000 gravity=direct,wall_time,2.72467,s
+2026-11-30T11:42:42,432f2e0-dirty,"Intel64 Family 6 Model 170 Stepping 4, GenuineIntel",22,simulator_run,N=1000 steps=2000 gravity=barnes-hut,wall_time,2.46852,s
+2026-11-30T11:42:42,432f2e0-dirty,"Intel64 Family 6 Model 170 Stepping 4, GenuineIntel",22,viewer_load,N=1000 frames=301,time,4159.33,ms
+2026-11-30T11:42:42,432f2e0-dirty,"Intel64 Family 6 Model 170 Stepping 4, GenuineIntel",22,viewer_frame_trails_on,N=1000,median_time,96.689,ms
+2026-11-30T11:42:42,432f2e0-dirty,"Intel64 Family 6 Model 170 Stepping 4, GenuineIntel",22,viewer_frame_trails_on,N=1000,p95_time,115.361,ms
+2026-11-30T11:42:42,432f2e0-dirty,"Intel64 Family 6 Model 170 Stepping 4, GenuineIntel",22,viewer_frame_trails_off,N=1000,median_time,3.2507,ms
+2026-11-30T11:42:42,432f2e0-dirty,"Intel64 Family 6 Model 170 Stepping 4, GenuineIntel",22,viewer_frame_trails_off,N=1000,p95_time,4.256,ms

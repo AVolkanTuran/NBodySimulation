@@ -144,6 +144,8 @@ struct OctNode {
 class BarnesHut {
 public:
     explicit BarnesHut(double theta) : theta_sq(theta * theta) {}
+    void build_tree(const vector<Body>& bodies){ build(bodies); }
+    void walk_tree(vector<Body>& bodies, int i) const { accumulate(bodies, i); }
 
     void calc_acc(vector<Body>& bodies){
         build(bodies);
@@ -537,9 +539,9 @@ void drift(vector<Body>& bodies, double h) {
 enum class CollisionMode { None, Bounce, Merge, Sinks, Fragment };
 
 struct FragmentParams {
-    int pieces = 6;          // fragments per destroyed pair (--fragments)
-    double threshold = 1.0;  // shatter when impact energy >= threshold * binding (--frag-threshold)
-    double efficiency = 0.5; // fraction of impact energy that becomes fragment motion (--frag-efficiency)
+    int pieces = 6;          // fragments per destroyed pair
+    double threshold = 1.0;  // shatter when impact energy >= threshold * binding
+    double efficiency = 0.5; // fraction of impact energy that becomes fragment motion
 };
 
 class CollisionSolver {
