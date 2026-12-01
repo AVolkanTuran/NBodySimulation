@@ -1,0 +1,25 @@
+timestamp,commit,cpu,logical_cpus,benchmark,config,metric,value,unit
+2026-11-30T22:55:58,16e39fe,"Intel64 Family 6 Model 170 Stepping 4, GenuineIntel",22,solar_system,"Serial 2D | Solar system, 20000 steps threads=22",wall_time,0.0524155,s
+2026-11-30T22:55:58,16e39fe,"Intel64 Family 6 Model 170 Stepping 4, GenuineIntel",22,solar_system,"Serial 2D | Solar system, 20000 steps threads=1",wall_time,0.0537843,s
+2026-11-30T22:55:58,ad093cb,"Intel64 Family 6 Model 170 Stepping 4, GenuineIntel",22,random_1000,"OpenMP gravity | 1,000 bodies, direct, 500 steps threads=22",wall_time,2.7093,s
+2026-11-30T22:55:58,ad093cb,"Intel64 Family 6 Model 170 Stepping 4, GenuineIntel",22,random_1000,"OpenMP gravity | 1,000 bodies, direct, 500 steps threads=1",wall_time,12.824,s
+2026-11-30T22:55:58,ad093cb,"Intel64 Family 6 Model 170 Stepping 4, GenuineIntel",22,solar_system,"OpenMP gravity | Solar system, 20000 steps threads=22",wall_time,0.229115,s
+2026-11-30T22:55:58,ad093cb,"Intel64 Family 6 Model 170 Stepping 4, GenuineIntel",22,solar_system,"OpenMP gravity | Solar system, 20000 steps threads=1",wall_time,0.0561839,s
+2026-11-30T22:55:58,efc5202,"Intel64 Family 6 Model 170 Stepping 4, GenuineIntel",22,random_1000,"Barnes-Hut + grid | 1,000 bodies, direct, 500 steps threads=22",wall_time,0.566014,s
+2026-11-30T22:55:58,efc5202,"Intel64 Family 6 Model 170 Stepping 4, GenuineIntel",22,random_1000,"Barnes-Hut + grid | 1,000 bodies, direct, 500 steps threads=1",wall_time,2.53256,s
+2026-11-30T22:55:58,efc5202,"Intel64 Family 6 Model 170 Stepping 4, GenuineIntel",22,solar_system,"Barnes-Hut + grid | Solar system, 20000 steps threads=22",wall_time,0.825693,s
+2026-11-30T22:55:58,efc5202,"Intel64 Family 6 Model 170 Stepping 4, GenuineIntel",22,solar_system,"Barnes-Hut + grid | Solar system, 20000 steps threads=1",wall_time,0.0482794,s
+2026-11-30T22:55:58,efc5202,"Intel64 Family 6 Model 170 Stepping 4, GenuineIntel",22,random_20000,"Barnes-Hut + grid | 20,000 bodies, Barnes-Hut, 100 steps threads=22",wall_time,1.03607,s
+2026-11-30T22:55:58,efc5202,"Intel64 Family 6 Model 170 Stepping 4, GenuineIntel",22,random_20000,"Barnes-Hut + grid | 20,000 bodies, Barnes-Hut, 100 steps threads=1",wall_time,8.28902,s
+2026-11-30T22:55:58,d48a234,"Intel64 Family 6 Model 170 Stepping 4, GenuineIntel",22,random_1000,"3D octree, small-N fix | 1,000 bodies, direct, 500 steps threads=22",wall_time,0.580156,s
+2026-11-30T22:55:58,d48a234,"Intel64 Family 6 Model 170 Stepping 4, GenuineIntel",22,random_1000,"3D octree, small-N fix | 1,000 bodies, direct, 500 steps threads=1",wall_time,2.80782,s
+2026-11-30T22:55:58,d48a234,"Intel64 Family 6 Model 170 Stepping 4, GenuineIntel",22,solar_system,"3D octree, small-N fix | Solar system, 20000 steps threads=22",wall_time,0.0840787,s
+2026-11-30T22:55:58,d48a234,"Intel64 Family 6 Model 170 Stepping 4, GenuineIntel",22,solar_system,"3D octree, small-N fix | Solar system, 20000 steps threads=1",wall_time,0.0848887,s
+2026-11-30T22:55:58,d48a234,"Intel64 Family 6 Model 170 Stepping 4, GenuineIntel",22,random_20000,"3D octree, small-N fix | 20,000 bodies, Barnes-Hut, 100 steps threads=22",wall_time,2.77326,s
+2026-11-30T22:55:58,d48a234,"Intel64 Family 6 Model 170 Stepping 4, GenuineIntel",22,random_20000,"3D octree, small-N fix | 20,000 bodies, Barnes-Hut, 100 steps threads=1",wall_time,32.3331,s
+2026-11-30T22:55:58,4d31205,"Intel64 Family 6 Model 170 Stepping 4, GenuineIntel",22,random_1000,"Parallel tree, leapfrog | 1,000 bodies, direct, 500 steps threads=22",wall_time,0.646346,s
+2026-11-30T22:55:58,4d31205,"Intel64 Family 6 Model 170 Stepping 4, GenuineIntel",22,random_1000,"Parallel tree, leapfrog | 1,000 bodies, direct, 500 steps threads=1",wall_time,2.88,s
+2026-11-30T22:55:58,4d31205,"Intel64 Family 6 Model 170 Stepping 4, GenuineIntel",22,solar_system,"Parallel tree, leapfrog | Solar system, 20000 steps threads=22",wall_time,0.0871748,s
+2026-11-30T22:55:58,4d31205,"Intel64 Family 6 Model 170 Stepping 4, GenuineIntel",22,solar_system,"Parallel tree, leapfrog | Solar system, 20000 steps threads=1",wall_time,0.086803,s
+2026-11-30T22:55:58,4d31205,"Intel64 Family 6 Model 170 Stepping 4, GenuineIntel",22,random_20000,"Parallel tree, leapfrog | 20,000 bodies, Barnes-Hut, 100 steps threads=22",wall_time,4.77854,s
+2026-11-30T22:55:58,4d31205,"Intel64 Family 6 Model 170 Stepping 4, GenuineIntel",22,random_20000,"Parallel tree, leapfrog | 20,000 bodies, Barnes-Hut, 100 steps threads=1",wall_time,61.1112,s
