@@ -264,8 +264,6 @@ private:
         }
         int S = sources.size();
 
-        // Bounding cube: unchanged from your version, except the root is made with
-        // make_node(nodes, ...)
         const Body& first = bodies[sources[0]];
         double lo[3] = {first.x, first.y, first.z};
         double hi[3] = {first.x, first.y, first.z};
@@ -1407,7 +1405,7 @@ int run(int argc, char* argv[]) {
     int diag_every = 0;
     int fragments = 6, max_bodies = 0;
     double frag_threshold = 1.0, frag_efficiency = 0.5;
-    double frag_min_mass = 0.0;
+    double frag_min_mass = 3e-10;
     uint32_t seed = 0;
     string output_path;
     string input_path;
