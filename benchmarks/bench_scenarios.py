@@ -30,6 +30,8 @@ SCENARIOS = [
      {"all": (10, 60), "one": (2, 12)}),
     ("tidal_disruption", "tidal_disruption.py", ([], ["--particles", "5000"]),
      {"all": (20, 220), "one": (5, 25)}),
+    ("debris_disk", "debris_disk.py", ([], ["--particles", "3000"]), 
+     {"all": (20, 120), "one": (5, 25)}),
 ]
 
 

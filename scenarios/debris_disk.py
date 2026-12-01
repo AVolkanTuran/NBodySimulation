@@ -13,11 +13,17 @@ What to look for:
   * The number of bodies in the progress lines grows, quickly at first.
   * The viewer shows the ring thickening into a fuzzier, denser band, with the largest
     bodies slowly disappearing.
-  * The cascade slows down when the disk "cools": each shattering turns part of the
-    impact energy into heat (--frag-efficiency), so the relative speeds fall, until
-    collisions no longer break anything and bodies just bounce.
-  * It also stops when the pool of body IDs is used up (--max-bodies): a pair that would
-    need an ID beyond the limit bounces instead of shattering.
+  * The cascade accelerates instead of slowing down. Smaller fragments are easier to break
+    (the speed needed to break a body falls with its size) and there are more of them, so
+    collisions come faster and faster. The ring does cool, because each shattering
+    removes part of the impact energy (--frag-efficiency), but not fast enough to stop it.
+  * Without a floor the run ends when the pool of body IDs is used up (--max-bodies): a
+    pair that would need an ID beyond the limit bounces instead of shattering.
+  * A minimum mass (--min-mass, the simulator's --frag-min-mass) ends the cascade earlier
+    and cleanly: bodies lighter than the floor are "dust" that only bounces. The run then
+    ends with about 3 x (typical mass / floor) x the starting number of bodies, so the
+    script picks the floor that leaves room in the ID pool. That also means a deeper
+    cascade needs fewer starting bodies (the default is 5,000) or a larger pool.
 
 The script estimates how violent the collisions are and how fast the IDs run out, and
 prints it below, so you can tune the run before starting it.
@@ -34,6 +40,7 @@ The script prints the matching nbody_simulation command at the end.
 
 import argparse
 import math
+import random
 from pathlib import Path
 
 import numpy as np
@@ -50,11 +57,53 @@ def round_down(value: float) -> float:
     return math.floor(value / 10**exponent) * 10**exponent
 
 
+def predict_final(masses, floor: float, pieces: int, seed: int) -> int:
+    """Final number of bodies of a cascade with a mass floor, in a simple model: any two
+    bodies at or above the floor collide and shatter, until at most one is left; lighter
+    bodies never shatter. Fragment masses follow the simulator's power law. Real runs
+    stop earlier (collisions need time and enough energy), so this is an upper bound."""
+    pick = random.Random(seed)
+    big = [m for m in masses if m >= floor]
+    dust = len(masses) - len(big)
+    for _ in range(2_000_000):
+        if len(big) < 2:
+            break
+        total = 0.0
+        for _ in range(2):  # remove two random bodies
+            i = pick.randrange(len(big))
+            big[i], big[-1] = big[-1], big[i]
+            total += big.pop()
+        weights = sorted(((0.05 + 0.95 * pick.random()) ** -1.2 for _ in range(pieces)),
+                         reverse=True)
+        scale = total / sum(weights)
+        for weight in weights:
+            if weight * scale >= floor:
+                big.append(weight * scale)
+            else:
+                dust += 1
+    return dust + len(big)
+
+
+def choose_floor(masses, typical: float, pieces: int, target: float, seed: int):
+    """The floor that leaves about `target` bodies at the end. The final number is roughly
+    proportional to typical/floor (about 2.9 x that x the starting number for 6 pieces),
+    so a few corrections of the guess are enough."""
+    ratio = target / (2.9 * len(masses))
+    for _ in range(5):
+        ratio = max(ratio, 0.05)
+        floor = typical / ratio
+        final = predict_final(masses, floor, pieces, seed)
+        if abs(final / target - 1) < 0.1:
+            break
+        ratio *= target / final
+    return floor, final
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__,
                                      formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("output", type=Path, help="CSV file to write (input for --input)")
-    parser.add_argument("--particles", type=int, default=20000, help="Bodies in the ring")
+    parser.add_argument("--particles", type=int, default=5000, help="Bodies in the ring")
     parser.add_argument("--mass", type=float, default=1e-6,
                         help="Typical body mass (geometric mean, default: 1e-6)")
     parser.add_argument("--mass-spread", type=float, default=10.0,
@@ -75,7 +124,11 @@ def main() -> None:
     parser.add_argument("--frag-efficiency", type=float, default=0.5,
                         help="Fraction of the impact energy that becomes fragment motion")
     parser.add_argument("--max-bodies", type=int,
-                        help="Limit on body IDs (default: 5 x the number of bodies)")
+                        help="Limit on body IDs (default: 20 x the number of bodies)")
+    parser.add_argument("--min-mass", type=float,
+                        help="Floor mass: bodies lighter than this never shatter. Default: "
+                             "chosen so the run ends with about 60%% of the ID pool used. "
+                             "0 means no floor.")
     parser.add_argument("--orbits", type=float, default=4.0, help="Orbits to simulate")
     parser.add_argument("--frames", type=int, default=100,
                         help="Frames to record for the viewer (default: 100)")
@@ -143,10 +196,19 @@ def main() -> None:
     dt = min(0.01, round_down(0.3 * 2 * typical_radius / relative)) if relative > 0 else 0.01
     steps = math.ceil(args.orbits * period / dt)
     sample_every = max(1, steps // args.frames)
-    capacity = args.max_bodies or 5 * (n + 1)
+    capacity = args.max_bodies or 20 * (n + 1)
     free_ids = capacity - (n + 1)
     new_ids_per_collision = args.fragments - 2
     trajectory = args.output.with_suffix(".nbody")
+
+    floor, predicted_final = args.min_mass, None
+    if args.fragments > 2:
+        if floor is None:
+            floor, predicted_final = choose_floor(mass, args.mass, args.fragments,
+                                                  0.6 * capacity, args.seed)
+        elif floor > 0:
+            predicted_final = predict_final(mass, floor, args.fragments, args.seed)
+    floor = floor or 0.0
 
     print(f"Wrote {n + 1} bodies to {args.output}")
     print(f"  typical body: radius {typical_radius:.3g}, escape speed {escape:.3g}; "
@@ -156,9 +218,21 @@ def main() -> None:
           f" with --frag-threshold {args.frag_threshold:g})")
     print(f"  about {collisions_per_orbit:,.0f} collisions per orbit (order of magnitude); "
           f"one orbit = {period:.3g} time units = {period / dt:,.0f} steps")
-    if new_ids_per_collision > 0 and collisions_per_orbit > 0:
+    if floor > 0 and predicted_final is not None:
+        relative = args.mass / floor
+        compared = (f"{relative:.2g}x lighter than" if relative >= 1
+                    else f"{1 / relative:.2g}x heavier than")
+        print(f"  mass floor {floor:.3g} ({compared} a typical body): "
+              f"lighter bodies only bounce; the run ends with at most about "
+              f"{predicted_final:,} bodies (pool of {capacity:,})")
+        if args.mass / floor < 2:
+            print("  warning: the pool is small compared with the number of bodies, so the "
+                  "cascade can only go about one step deep; use fewer --particles or a "
+                  "larger --max-bodies")
+    elif new_ids_per_collision > 0 and collisions_per_orbit > 0:
         lasts = free_ids / (new_ids_per_collision * collisions_per_orbit)
-        print(f"  {free_ids:,} spare IDs last about {lasts:.1f} orbits at that rate "
+        print(f"  {free_ids:,} spare IDs would last about {lasts:.1f} orbits at the initial rate, "
+              f"but the cascade accelerates, so expect well under half of that "
               f"(after that pairs bounce instead of shattering)")
     if energy_ratio < args.frag_threshold:
         print("  warning: collisions are too gentle to break bodies; raise --dispersion "
@@ -173,7 +247,8 @@ def main() -> None:
     print(f"  {args.exe} --input {args.output} --gravity barnes-hut --theta {args.theta:g} "
           f"--collisions fragment --fragments {args.fragments} "
           f"--frag-threshold {args.frag_threshold:g} --frag-efficiency {args.frag_efficiency:g} "
-          f"--max-bodies {capacity} --dt {dt:.3g} --softening {eps:g} --steps {steps} "
+          f"--max-bodies {capacity} "
+          f"{f'--frag-min-mass {floor:.3g} ' if floor > 0 else ''}--dt {dt:.3g} --softening {eps:g} --steps {steps} "
           f"--sample-every {sample_every} --output {trajectory}")
     print(f"  python visualize.py {trajectory}")
     print("  (add --diag-every N for energy and momentum lines; the O(N^2) energy sum is "

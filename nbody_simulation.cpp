@@ -542,6 +542,7 @@ struct FragmentParams {
     int pieces = 6;          // fragments per destroyed pair
     double threshold = 1.0;  // shatter when impact energy >= threshold * binding
     double efficiency = 0.5; // fraction of impact energy that becomes fragment motion
+    double min_mass = 3e-10;   // bodies lighter than this never shatter (--frag-min-mass); 0 = off
 };
 
 class CollisionSolver {
@@ -881,6 +882,9 @@ private:
     }
 
     bool shatters(const Body& a, const Body& b) const {
+        if(a.mass < frag.min_mass || b.mass < frag.min_mass){
+            return false;  // too small to break further ("dust"): the pair bounces instead
+        }
         if(a.type == BLACK_HOLE || b.type == BLACK_HOLE){
             return false;
         }
@@ -961,16 +965,11 @@ private:
             px[k] += Rx - cx;  py[k] += Ry - cy;  pz[k] += Rz - cz;
         }
 
-        //3. Velocities: zero total momentum in the COM frame, scaled to eta * impact energy
+        //3. Velocities
         vector<double> wx(n), wy(n), wz(n);
-        double mx = 0.0, my = 0.0, mz = 0.0;
+        double weight = 0.0;  // sum of m_k |x_k - R|^2
         for(int k = 0; k < n; k++){
-            wx[k] = gauss(rng);  wy[k] = gauss(rng);  wz[k] = gauss(rng);
-            mx += mass[k] * wx[k] / M;  my += mass[k] * wy[k] / M;  mz += mass[k] * wz[k] / M;
-        }
-        double weight = 0.0;  // sum of m_k |w_k|^2
-        for(int k = 0; k < n; k++){
-            wx[k] -= mx;  wy[k] -= my;  wz[k] -= mz;
+            wx[k] = px[k] - Rx;  wy[k] = py[k] - Ry;  wz[k] = pz[k] - Rz;
             weight += mass[k] * (wx[k]*wx[k] + wy[k]*wy[k] + wz[k]*wz[k]);
         }
         double speed = weight > 0.0 ? sqrt(2.0 * frag.efficiency * impact / weight) : 0.0;
@@ -1408,6 +1407,7 @@ int run(int argc, char* argv[]) {
     int diag_every = 0;
     int fragments = 6, max_bodies = 0;
     double frag_threshold = 1.0, frag_efficiency = 0.5;
+    double frag_min_mass = 0.0;
     uint32_t seed = 0;
     string output_path;
     string input_path;
@@ -1424,7 +1424,8 @@ int run(int argc, char* argv[]) {
                  << " [--collisions bounce|merge|sinks|fragment|none] [--e 1.0]"
                  << " [--gravity direct|barnes-hut] [--theta 0.5]"
                  << " [--dt 0.001] [--softening 0.01] [--light-speed C] [--diag-every N]"
-                 << " [--fragments 6] [--frag-threshold 1.0] [--frag-efficiency 0.5] [--max-bodies N]\n"
+                 << " [--fragments 6] [--frag-threshold 1.0] [--frag-efficiency 0.5] [--max-bodies N]"
+                 << " [--frag-min-mass M] [--diag-every N]\n"
                  << "An --output path ending in .nbody is written in the binary format.\n";
             return 0;
         }
@@ -1432,7 +1433,7 @@ int run(int argc, char* argv[]) {
                                  "--seed", "--particles", "--gravity", "--theta", "--input",
                                  "--density", "--collisions", "--dt", "--softening",
                                  "--light-speed", "--fragments", "--frag-threshold", "--frag-efficiency",
-                                 "--max-bodies", "--diag-every"};
+                                 "--max-bodies", "--frag-min-mass", "--diag-every"};
         if (find(begin(options), end(options), option) == end(options)) {
             throw invalid_argument("Unknown option: " + option);
         }
@@ -1513,6 +1514,11 @@ int run(int argc, char* argv[]) {
             max_bodies = positive_integer(value);
         } else if (option == "--diag-every"){
             diag_every = positive_integer(value);
+        } else if (option == "--frag-min-mass"){
+            frag_min_mass = finite_number(value, "Fragment minimum mass");
+            if(frag_min_mass < 0.0){
+                throw invalid_argument("Fragment minimum mass must not be negative: " + value);
+            }
         } else {
             sample_every = positive_integer(value);
         }
@@ -1579,6 +1585,7 @@ int run(int argc, char* argv[]) {
     frag_params.pieces = fragments;
     frag_params.threshold = frag_threshold;
     frag_params.efficiency = frag_efficiency;
+    frag_params.min_mass = frag_min_mass;
     solver.configure_fragmentation(frag_params, (int)bodies.size(), capacity, seed);
 
     compute_forces(bodies, gravity, barnes_hut);

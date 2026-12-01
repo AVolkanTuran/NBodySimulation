@@ -50,7 +50,7 @@ def generate_disk(directory: Path, particles: int, *options: str) -> tuple[Path,
     path = directory / f"disk_{particles}.csv"
     printed = subprocess.run(
         [sys.executable, ROOT / "scenarios" / "debris_disk.py", path, "--particles",
-         str(particles), "--density", DENSITY, *options],
+         str(particles), "--density", DENSITY, "--min-mass", "3e-7", *options],
         capture_output=True, text=True, check=True, cwd=ROOT).stdout
     return path, simulator_arguments(printed)
 
