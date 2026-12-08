@@ -3,13 +3,12 @@
 A 3D gravitational N-body simulation in C++ with collisions, with a Pygame
 trajectory viewer. Gravity is softened and computed either by direct pairwise
 summation or by the Barnes-Hut octree approximation, both parallelized with
-OpenMP. Bodies are spheres whose size follows from their mass and density; they
-can bounce (with a configurable coefficient of restitution) or merge, and black
-holes can swallow whatever comes too close. A scenario generator sets up two
+OpenMP. Bodies are spheres whose size follows from their mass and density; they can
+bounce (with a configurable coefficient of restitution), merge, or shatter into
+fragments on fast impacts, and black holes can swallow whatever comes too close. A scenario generator sets up two
 colliding galaxies with central black holes (see
 [Galaxy collision](#galaxy-collision-with-black-holes)), and another a star being
-torn apart by a black hole (see [Tidal disruption](#tidal-disruption-a-star-torn-apart-by-a-black-hole)). Spaceships and
-relativistic effects are future work.
+torn apart by a black hole (see [Tidal disruption](#tidal-disruption-a-star-torn-apart-by-a-black-hole)).
 
 ## Build and record a simulation
 
@@ -50,18 +49,19 @@ end of each line, not a backslash.
 | `--particles` | 1000 | Number of bodies in the `default` preset |
 | `--seed` | random | Seed for the `default` preset (0 to 4294967295); the seed used is printed |
 | `--density` | 300 | Density used to size bodies that don't give their own radius or density |
-| `--collisions` | `bounce` | `bounce`, `merge`, `sinks`, `fragment` (only black holes collide: they swallow bodies) or `none` (bodies pass through each other) |
+| `--collisions` | `bounce` | `bounce`, `merge`, `fragment`, `sinks` (only black holes swallow bodies) or `none` (bodies pass through each other) |
 | `--e` | 1.0 | Coefficient of restitution for `bounce`: 1 = perfectly elastic, 0 = perfectly inelastic |
 | `--gravity` | `direct` | `direct` (exact, O(N²)) or `barnes-hut` (approximate, O(N log N)) |
 | `--theta` | 0.5 | Barnes-Hut opening angle in (0, 2]; smaller is more accurate and slower |
 | `--dt` | 0.001 | Timestep |
 | `--light-speed` | | Speed of light: black holes then use the Paczyński–Wiita potential (see [Tidal disruption](#tidal-disruption-a-star-torn-apart-by-a-black-hole)) |
 | `--softening` | 0.01 | Gravitational softening length ε: forces use (r² + ε²) so close passes stay finite |
-| `--diag-every` | 0 | Calculate the energy, momentum, and change in energy at every Nth step |
-| `--fragments` | 6 | Number of fragments per destroyed pair in a fragment setting collision |
-| `--frag-threshold` | 1.0 | The threshold multiplier of the binding energy for which if the impact energy is higher, the body will fragment |
-| `--frag-efficiency` | 0.5 | Fraction of impact energy that becomes fragment energy |
-| `--max-bodies` | 0 | Sets the maximum number of bodies that can exist at a time. If the number of bodies reaches this value, no more fragmentation will occur. At the default value (0), the maximum capacity is 4 times the number of initial bodies |
+| `--diag-every` | 0 | Every Nth step, print total energy, relative energy drift (dE/E0), and momentum and angular momentum magnitudes. 0 = off |
+| `--fragments` | 6 | Pieces per destroyed pair (`fragment` mode, at least 2) |
+| `--frag-threshold` | 1.0 | A pair shatters when impact energy ≥ this × binding energy |
+| `--frag-efficiency` | 0.5 | Fraction of impact energy that becomes fragment motion (0 to 1] |
+| `--frag-min-mass` | 3e-10 | Bodies lighter than this never shatter (they bounce instead). 0 = off |
+| `--max-bodies` | 0 | Maximum number of bodies alive at once in `fragment` mode. 0 = 4× the initial count. No more shattering once it's reached |
 | `--output` | | Trajectory file: CSV, or the compact binary format if the name ends in `.nbody` |
 
 Output includes the initial state, each sampled state, and the final state even
