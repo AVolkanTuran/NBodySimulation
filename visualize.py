@@ -3,6 +3,7 @@
 import argparse
 import csv
 import math
+import os
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -288,6 +289,7 @@ class Viewer:
         self.center = (0.0, 0.0, 0.0)
         self.scale = 1.0
         self.camera_distance = 1.0
+        self.title = "N-BODY / TRAJECTORY VIEWER"
         self.font = pygame.font.Font(None, 24)
         self.small_font = pygame.font.Font(None, 20)
         self.solar_system = solar_system
@@ -578,7 +580,8 @@ class Viewer:
             label = self.small_font.render(name, True, color)
             surface.blit(label, (end[0] + 6 * right - 4, end[1] - 6 * up - 7))
 
-    def draw(self, surface: pygame.Surface, fps: float) -> None:
+    def draw(self, surface: pygame.Surface, fps: float | None) -> None:
+        """Draw the current frame. fps=None draws for a video: no FPS or key hints."""
         surface.fill(BACKGROUND)
         width, height = self.size
         clip = pygame.Rect(0, 90, width, height - 120)
@@ -654,9 +657,18 @@ class Viewer:
             if self.solar_system:
                 surface.blit(self.labels[self.ids[k]], (position[0] + 8, position[1] - 8))
 
-    def draw_overlay(self, surface: pygame.Surface, fps: float, body_count: int) -> None:
+    def draw_overlay(self, surface: pygame.Surface, fps: float | None, body_count: int) -> None:
         width, height = self.size
         pygame.draw.rect(surface, (17, 25, 43), (0, 0, width, 90))
+        if fps is None:
+            # Video: just the title and where the simulation is
+            surface.blit(self.font.render(self.title, True, (125, 210, 255)), (20, 20))
+            step = int(self.trajectory.steps[self.index])
+            time = float(self.trajectory.times[self.index])
+            status = f"{body_count:,} bodies   |   step {step:,}   |   t = {time:.2f}"
+            surface.blit(self.small_font.render(status, True, (205, 216, 235)), (20, 52))
+            self.draw_progress(surface)
+            return
         state = "PAUSED" if self.paused else (
             "FINISHED" if self.index == len(self.trajectory) - 1 else "PLAYING"
         )
@@ -678,6 +690,10 @@ class Viewer:
                   "   |   Esc: quit")
         surface.blit(self.small_font.render(footer, True, (145, 162, 190)),
                      (20, height - 24))
+        self.draw_progress(surface)
+
+    def draw_progress(self, surface: pygame.Surface) -> None:
+        width, height = self.size
         progress = self.index / max(1, len(self.trajectory) - 1)
         pygame.draw.rect(surface, (37, 51, 74), (0, height - 32, width, 3))
         pygame.draw.rect(surface, (125, 210, 255), (0, height - 32, int(width * progress), 3))
@@ -690,6 +706,62 @@ def positive_float(value: str) -> float:
     return result
 
 
+def video_size(value: str) -> tuple[int, int]:
+    try:
+        width, height = (int(part) for part in value.lower().split("x"))
+    except ValueError:
+        raise argparse.ArgumentTypeError("Use WIDTHxHEIGHT, e.g. 1920x1080") from None
+    if width < 640 or height < 360 or width % 2 or height % 2:
+        raise argparse.ArgumentTypeError("Need even sizes of at least 640x360")
+    return width, height
+
+
+def record_video(viewer: Viewer, path: Path, fps: int, duration: float | None) -> None:
+    """Play the whole trajectory off-screen and save it as an MP4 (H.264 when available).
+    Plays at viewer.speed like the live viewer, or fits the run into `duration` seconds,
+    and holds the last frame for one second."""
+    # OpenCV logs every encoder it tries before the one that works; keep that quiet.
+    os.environ.setdefault("OPENCV_LOG_LEVEL", "OFF")
+    os.environ.setdefault("OPENCV_FFMPEG_LOGLEVEL", "-8")
+    try:
+        import cv2
+    except ImportError:
+        raise SystemExit("Saving a video needs OpenCV: pip install opencv-python") from None
+    times = viewer.trajectory.times
+    span = float(times[-1] - times[0])
+    if duration:
+        viewer.speed = max(span, 1e-12) / duration
+    frame_count = math.ceil(span / viewer.speed * fps) + 1 + fps
+    size = viewer.size
+    writer = None
+    for codec in ("avc1", "mp4v"):   # H.264 plays everywhere; MPEG-4 is the fallback
+        writer = cv2.VideoWriter(str(path), cv2.VideoWriter_fourcc(*codec), fps, size)
+        if writer.isOpened():
+            break
+    if writer is None or not writer.isOpened():
+        raise SystemExit(f"Could not open {path} for writing")
+
+    surface = pygame.Surface(size)
+    drawn = None
+    image = None
+    print(f"Writing {frame_count} frames ({frame_count / fps:.1f} s at {fps} fps) to {path}")
+    try:
+        for n in range(frame_count):
+            if n > 0:
+                viewer.update(1 / fps)
+            if viewer.index != drawn:   # a saved frame can last several video frames
+                viewer.draw(surface, None)
+                rgb = pygame.surfarray.array3d(surface).transpose(1, 0, 2)
+                image = np.ascontiguousarray(rgb[:, :, ::-1])   # OpenCV wants BGR
+                drawn = viewer.index
+            writer.write(image)
+            if n % max(1, frame_count // 10) == 0:
+                print(f"  {100 * n // frame_count:3d}%", flush=True)
+    finally:
+        writer.release()
+    print(f"Saved {path}")
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("trajectory", type=Path, nargs="?", default=Path("trajectory.csv"))
@@ -699,7 +771,20 @@ def main() -> None:
                         help="Keep the heaviest black hole centered (also: B key)")
     parser.add_argument("--solar-system", action="store_true",
                         help="Label and color IDs from the solar-system preset")
+    parser.add_argument("--dark-matter", action="store_true",
+                        help="Start with dark matter shown (also: D key)")
+    video = parser.add_argument_group("saving a video instead of opening a window")
+    video.add_argument("--video", type=Path, metavar="FILE.mp4",
+                       help="Render the whole run to an MP4 file and exit")
+    video.add_argument("--duration", type=positive_float,
+                       help="Video length in seconds (default: play at --speed)")
+    video.add_argument("--fps", type=int, default=30, help="Video frame rate (default: 30)")
+    video.add_argument("--size", type=video_size, default=(1920, 1080),
+                       help="Video size, WIDTHxHEIGHT (default: 1920x1080)")
+    video.add_argument("--title", help="Title shown above the video")
     args = parser.parse_args()
+    if args.fps < 1:
+        parser.error("--fps must be at least 1")
     try:
         trajectory = open_trajectory(args.trajectory)
         if args.solar_system and trajectory.ids != list(range(9)):
@@ -711,13 +796,34 @@ def main() -> None:
                     "the exact command).")
         parser.exit(1, f"Error: {error}{hint}\n")
 
+    if args.video:
+        os.environ["SDL_VIDEODRIVER"] = "dummy"   # no window
+        pygame.init()
+        try:
+            viewer = Viewer(trajectory, args.size, args.speed, args.solar_system)
+            viewer.show_dark_matter = args.dark_matter
+            if args.title:
+                viewer.title = args.title
+            if args.follow_black_hole:
+                viewer.toggle_follow()
+            elif args.dark_matter:
+                viewer.fit()
+            record_video(viewer, args.video, args.fps, args.duration)
+        finally:
+            pygame.quit()
+            trajectory.close()
+        return
+
     pygame.init()
     try:
         surface = pygame.display.set_mode((1100, 750), pygame.RESIZABLE)
         pygame.display.set_caption("N-body simulation")
         viewer = Viewer(trajectory, surface.get_size(), args.speed, args.solar_system)
+        viewer.show_dark_matter = args.dark_matter
         if args.follow_black_hole:
             viewer.toggle_follow()
+        elif args.dark_matter:
+            viewer.fit()
         clock = pygame.time.Clock()
         running = True
         while running:

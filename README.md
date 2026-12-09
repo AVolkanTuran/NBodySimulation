@@ -1,28 +1,59 @@
 # NBodySimulation
 
-A 3D gravitational N-body simulation in C++ with collisions, with a Pygame
-trajectory viewer. Gravity is softened and computed either by direct pairwise
-summation or by the Barnes-Hut octree approximation, both parallelized with
-OpenMP. Bodies are spheres whose size follows from their mass and density; they
-can bounce (with a configurable coefficient of restitution) or merge, and black
-holes can swallow whatever comes too close. A scenario generator sets up two
-colliding galaxies with central black holes (see
-[Galaxy collision](#galaxy-collision-with-black-holes)), and another a star being
-torn apart by a black hole (see [Tidal disruption](#tidal-disruption-a-star-torn-apart-by-a-black-hole)). Spaceships and
-relativistic effects are future work.
+![Two galaxies colliding: 80,002 bodies, simulated with Barnes-Hut and OpenMP](docs/galaxy_collision.gif)
 
-## Build and record a simulation
+*Two galaxies colliding (80,002 bodies), simulated with Barnes-Hut on all CPU cores.*
 
-Requires CMake, a C++11 compiler and OpenMP:
+A 3D gravitational N-body simulation in C++, with collisions and a Pygame viewer.
+Gravity is computed either by direct summation or by the Barnes-Hut octree, both
+parallelized with OpenMP. Bodies can bounce, merge, shatter into fragments, or be
+swallowed by black holes. Scenario scripts set up a
+[galaxy collision](#galaxy-collision-with-black-holes), a
+[star torn apart by a black hole](#tidal-disruption-a-star-torn-apart-by-a-black-hole)
+and a debris disk.
 
-```powershell
+## Quick start
+
+**You need:** Python 3.10+, CMake 3.10+, and a C++ compiler with OpenMP (Visual
+Studio or MinGW on Windows, `g++` on Linux, `brew install libomp` on macOS).
+
+**1. Set up (once)**
+
+```bash
+git clone https://github.com/AVolkanTuran/NBodySimulation.git
+cd NBodySimulation
+python -m venv .venv
+.venv\Scripts\activate          # Windows; on macOS/Linux: source .venv/bin/activate
+pip install -r requirements.txt
 cmake -S . -B build
 cmake --build build --config Release
-.\build\Release\nbody_simulation.exe --output trajectory.csv
 ```
 
-For single-configuration generators (such as MinGW Makefiles), the executable
-is `.\build\nbody_simulation.exe` instead.
+The simulator ends up in `build/Release/nbody_simulation.exe` (Visual Studio) or
+`build/nbody_simulation` (`.exe` on Windows) with MinGW, Linux and macOS. The
+commands below use `build/nbody_simulation`; adjust the path if yours differs.
+
+**2. Run a simulation and watch it**
+
+```bash
+build/nbody_simulation --output trajectory.csv --steps 2000 --sample-every 5
+python visualize.py trajectory.csv
+```
+
+**3. Run the galaxy collision** (about 10 minutes of computing on 8+ cores)
+
+```bash
+python scenarios/galaxy_collision.py galaxies.csv
+build/nbody_simulation --input galaxies.csv --gravity barnes-hut --theta 0.7 --collisions sinks --dt 0.01 --softening 0.05 --steps 7000 --sample-every 20 --output galaxies.nbody
+python visualize.py galaxies.nbody --speed 4
+```
+
+Every scenario script prints the exact simulator command to run next. Add
+`--video galaxies.mp4` to the viewer command to save an mp4 instead of opening a
+window.
+
+## Build options
+
 To select MinGW explicitly, configure with
 `cmake -S . -B build -G "MinGW Makefiles"`. MinGW builds link the GCC/C++ runtimes
 statically to avoid conflicting runtime DLLs on the system PATH.
@@ -139,7 +170,7 @@ construction is serial; the force calculation is parallel. Measured on a
 
 Errors are the RMS force error against direct summation. Barnes-Hut only pays
 off above a few thousand bodies, and its advantage grows with N; use `direct`
-for exact results with small N. See [Benchmarks](#benchmarks) to reproduce these
+for exact results with small N. See [How to generate the plots](#how-to-generate-the-plots) to reproduce these
 numbers.
 
 ### Collisions
@@ -407,55 +438,47 @@ frame = np.dtype([("step", "<i8"), ("time", "<f8"), ("bodies", body, (n,))])
 frames = np.memmap("galaxies.nbody", frame, mode="r", offset=32)
 ```
 
-## Benchmarks
+## How to generate the plots
 
-The CMake build also produces `bench_gravity`, which times the physics kernels.
-Five scripts in `benchmarks/` measure performance, save the results as CSV, and turn
-them into graphs. Build first (`cmake --build build`), then:
+Every plot in `benchmarks/plots/` and `presentation/` comes from a script in this
+repository, so you can regenerate them on your own computer. Do the
+[Quick start](#quick-start) setup first (the plots need `matplotlib` and the build
+in `build/`).
 
-```powershell
-python benchmarks/run_benchmarks.py --all     # everything + graphs, ~15 minutes
-python benchmarks/run_benchmarks.py           # core suite only, ~3 minutes
-python benchmarks/run_benchmarks.py --quick   # small sizes, a few seconds
+**All of them at once** (about an hour; add `--quick` for a rough version in a
+few minutes):
+
+```bash
+python benchmarks/run_benchmarks.py --all
 ```
 
-| Script | What it measures | Graph |
-| --- | --- | --- |
-| `run_benchmarks.py` | Direct vs Barnes-Hut gravity (θ = 0.3/0.5/0.8, with RMS force error) and collisions at N = 1k–100k; a whole 1000-body run; viewer frame times | `gravity_vs_n.png`, `theta_tradeoff.png` |
-| `bench_scaling.py` | The same kernels at 1, 2, 4, … 32 threads (`OMP_NUM_THREADS`), N = 20k and 200k | `thread_scaling.png` |
-| `bench_scenarios.py` | Time per step of the galaxy collision and tidal disruption, using the exact command each scenario script prints, on all threads and on 1 | `scenarios.png` |
-| `bench_history.py` | Builds old commits into `build/history/` (via `git archive`; your working tree is untouched) and times the same workloads on each | `history.png` |
-| `plot_benchmarks.py` | Reads the newest results file of each suite and saves the graphs to `benchmarks/plots/` (needs matplotlib) | |
+**Or one at a time:** each benchmark saves its measurements to
+`benchmarks/results/<date>_<commit>_<suite>.csv`, then a plot script draws the
+newest results file of each suite.
 
-Results go to `benchmarks/results/<date>_<commit>_<suite>.csv`, one measurement
-per row. Every row records the commit (`-dirty` if there were uncommitted
-changes), CPU and thread count, so runs from different commits or machines can be
-compared. To graph a particular file: `python benchmarks/plot_benchmarks.py
---scaling benchmarks/results/<file>.csv`.
+| Plot | Measure with | Then draw with |
+| --- | --- | --- |
+| `benchmarks/plots/gravity_vs_n.png`: direct vs Barnes-Hut vs collisions as N grows | `python benchmarks/run_benchmarks.py` | `python benchmarks/plot_benchmarks.py` |
+| `benchmarks/plots/theta_tradeoff.png`: speed vs accuracy for each θ | (same as above) | `python benchmarks/plot_benchmarks.py` |
+| `benchmarks/plots/thread_scaling.png`: speedup vs number of threads | `python benchmarks/bench_scaling.py` | `python benchmarks/plot_benchmarks.py` |
+| `benchmarks/plots/scenarios.png`: each scenario, 1 thread vs all | `python benchmarks/bench_scenarios.py` | `python benchmarks/plot_benchmarks.py` |
+| `benchmarks/plots/thread_phases.png`: speedup of each phase of a step | `python benchmarks/bench_threads.py` | `python benchmarks/plot_parallel.py` |
+| `benchmarks/plots/schedules.png`: OpenMP loop schedules for the tree walk | `python benchmarks/bench_schedules.py` | `python benchmarks/plot_parallel.py` |
+| `benchmarks/plots/fragmentation.png`: cost of each collision mode | `python benchmarks/bench_fragmentation.py` | `python benchmarks/plot_parallel.py` |
+| `presentation/scenario_runtime.png`: direct vs Barnes-Hut, per step and full run | `python benchmarks/bench_runtime.py` | `python presentation/scenario_runtime.py` |
+| `presentation/barnes_hut_diagram.png`: 2D Barnes-Hut explained | (no measurement) | `python presentation/barnes_hut_diagram.py` |
+| `presentation/octree_diagram.png`: 3D Barnes-Hut explained | (no measurement) | `python presentation/octree_diagram.py` |
+
+Every results row records the commit, CPU and thread count, so results from
+different machines can be compared. To plot an older file, pass it explicitly, e.g.
+`python benchmarks/plot_benchmarks.py --scaling benchmarks/results/<file>.csv`.
+The plots in the repository were measured on a 22-thread Intel CPU, except
+`scenario_runtime.png` (32 threads).
 
 **Hybrid CPUs on Windows.** Windows 11 runs background processes on the slow
-efficiency cores of Intel 12th-gen-and-later chips. A 1-thread benchmark started
-from a script then runs ~3× slower than on a performance core, which makes every
-speedup look ~3× too good. The scripts opt their processes out of this power
-throttling (`full_speed()` in `benchmarks/common.py`).
-
-### Results (Intel Core, 8 performance + 16 efficiency cores, 32 threads)
-
-From the files in `benchmarks/results/` dated 2026-11-28:
-
-- **Barnes-Hut vs direct:** at N = 100,000, one force calculation takes 3.5 s
-  direct and 90 ms with Barnes-Hut (θ = 0.5, 0.5% force error): 38× faster.
-  Barnes-Hut pulls ahead between N = 2,000 and 5,000.
-- **Thread scaling:** 32 threads make Barnes-Hut 12× faster, direct gravity 9×
-  and collisions 8×. Scaling is close to ideal up to 4 threads and flattens after
-  8, once threads spill onto the efficiency cores and hyperthreads.
-- **Scenarios:** the 80,000-body galaxy collision takes 50 ms per step (475 ms on
-  1 thread); the 30,000-body tidal disruption 15 ms (135 ms on 1 thread).
-- **History:** the 1000-body default run went from 34.5 s serial (ad093cb on 1
-  thread) to 4.4 s with OpenMP to 0.43 s after Barnes-Hut and grid collisions
-  (efc5202), mostly from replacing O(N²) collision checks and `pow()`. Starting
-  32 threads every step made the 9-body solar system 45× slower (efc5202: 7.7 s vs
-  0.17 s on 1 thread) until the small-N threshold (d48a234: 0.19 s).
+efficiency cores of Intel 12th-gen-and-later chips, which would make every 1-thread
+measurement ~3× too slow. The benchmark scripts opt out of this throttling
+(`full_speed()` in `benchmarks/common.py`).
 
 ## Tests
 

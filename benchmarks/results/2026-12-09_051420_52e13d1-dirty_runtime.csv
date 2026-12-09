@@ -1,0 +1,7 @@
+timestamp,commit,cpu,logical_cpus,benchmark,config,metric,value,unit
+2026-12-09T05:14:20,52e13d1-dirty,"Intel64 Family 6 Model 183 Stepping 1, GenuineIntel",32,galaxy_collision,N=80002 gravity=barnes-hut steps=7000,step_time,55.0856,ms
+2026-12-09T05:14:20,52e13d1-dirty,"Intel64 Family 6 Model 183 Stepping 1, GenuineIntel",32,galaxy_collision,N=80002 gravity=direct steps=7000,step_time,2793.14,ms
+2026-12-09T05:14:20,52e13d1-dirty,"Intel64 Family 6 Model 183 Stepping 1, GenuineIntel",32,tidal_disruption,N=30001 gravity=barnes-hut steps=35124,step_time,17.2474,ms
+2026-12-09T05:14:20,52e13d1-dirty,"Intel64 Family 6 Model 183 Stepping 1, GenuineIntel",32,tidal_disruption,N=30001 gravity=direct steps=35124,step_time,334.946,ms
+2026-12-09T05:14:20,52e13d1-dirty,"Intel64 Family 6 Model 183 Stepping 1, GenuineIntel",32,debris_disk,N=5001 gravity=barnes-hut steps=5027,step_time,6.42163,ms
+2026-12-09T05:14:20,52e13d1-dirty,"Intel64 Family 6 Model 183 Stepping 1, GenuineIntel",32,debris_disk,N=5001 gravity=direct steps=5027,step_time,18.0955,ms

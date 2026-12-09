@@ -30,13 +30,13 @@ const int PARALLEL_THRESHOLD = 256;
 enum BodyType { STAR = 0, BLACK_HOLE = 1, DARK_MATTER = 2 };
 
 struct Body {
-    int id;                    // Stable ID written to the trajectory (survives merges)
-    double mass;               // 0 = massless test particle: feels gravity but exerts none
+    int id;              // Stable ID written to the trajectory (survives merges)
+    double mass;         // 0 = massless test particle: feels gravity but exerts none
     double radius;
-    double x, y, z;
-    double vx, vy, vz;
-    double ax, ay, az;
-    int type;
+    double x, y, z;      // position   
+    double vx, vy, vz;   // velocity
+    double ax, ay, az;   // acceleration, recomputed every step
+    int type;            // STAR, BLACK_HOLE or DARK_MATTER
 };
 
 Body make_body(int id, double mass, double radius,

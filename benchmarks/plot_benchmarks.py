@@ -7,8 +7,7 @@ pass) and saves PNGs to benchmarks/plots/:
                       Barnes-Hut ~N log N), with collisions for comparison  [core]
   theta_tradeoff.png  Barnes-Hut: time vs force error for each opening angle  [core]
   thread_scaling.png  speedup vs number of threads, with the ideal line  [scaling]
-  scenarios.png       time per step of the galaxy and tidal-disruption runs  [scenarios]
-  history.png         run time of the same workloads at each commit  [history]
+  scenarios.png       time per step of the three showcase scenarios  [scenarios]
 
     python benchmarks/plot_benchmarks.py
     python benchmarks/plot_benchmarks.py --core benchmarks/results/<file>.csv
@@ -31,7 +30,7 @@ import matplotlib.pyplot as plt  # noqa: E402
 HERE = Path(__file__).resolve().parent
 RESULTS = HERE / "results"
 PLOTS = HERE / "plots"
-SUITES = ("core", "scaling", "scenarios", "history")
+SUITES = ("core", "scaling", "scenarios")
 
 # Categorical slots in fixed order (validated for colour-vision deficiency), plus inks.
 SERIES = ["#257de0", "#f47230", "#00b894", "#6a4ce2"]
@@ -55,10 +54,10 @@ def style() -> None:
 # --- loading -----------------------------------------------------------------------
 
 def suite_of(path: Path) -> str:
-    for suite in SUITES[1:]:
-        if path.stem.endswith(f"_{suite}"):
-            return suite
-    return "core"  # older files had no suite suffix
+    """The suite a results file belongs to: the word after its last underscore.
+    Older core files had no suffix, so their last part is a commit id."""
+    suffix = path.stem.rsplit("_", 1)[-1]
+    return "core" if re.fullmatch(r"[0-9a-f]{7,}(-dirty)?|unknown(-dirty)?", suffix) else suffix
 
 
 def newest(suite: str) -> Path | None:
@@ -258,71 +257,12 @@ def scenarios(rows, path: Path) -> Path:
     axes.set_xlabel("Time per step (ms)")
     axes.set_xlim(0, max(max(v.values()) for v in data.values()) * 1.18)
     axes.set_title("Showcase scenarios: cost of one time step", pad=22)
-    subtitle(axes, "Barnes-Hut θ = 0.7 with black-hole sinks, as the scenario scripts "
-                   "print; first steps of each run")
+    subtitle(axes, "Barnes-Hut with each scenario's own settings, as its script "
+                   "prints them; first steps of each run")
     axes.legend(loc="lower right")
     footer(figure, rows, path)
     figure.tight_layout(rect=(0, 0.04, 1, 1))
     return save(figure, "scenarios.png")
-
-
-def history(rows, path: Path) -> Path:
-    workloads = defaultdict(lambda: defaultdict(dict))  # workload -> label -> threads -> s
-    descriptions, order = {}, []
-    for row in rows:
-        label, rest = row["config"].split(" | ", 1)
-        label = f"{row['commit']}  {label}"
-        if label not in order:
-            order.append(label)
-        threads = int(field(rest, "threads"))
-        workloads[row["benchmark"]][label][threads] = float(row["value"])
-        descriptions[row["benchmark"]] = rest.rsplit(" threads=", 1)[0]
-    all_threads = max(int(field(r["config"], "threads")) for r in rows)
-
-    figure, panels = plt.subplots(1, len(workloads), figsize=(4.2 * len(workloads), 4.6),
-                                  sharey=True)
-    panels = panels if len(workloads) > 1 else [panels]
-    for axes, (name, by_commit) in zip(panels, workloads.items()):
-        for y, label in enumerate(order):
-            points = by_commit.get(label)
-            if not points:
-                axes.annotate("not supported yet", (0.02, y), xycoords=("axes fraction", "data"),
-                              color=MUTED, fontsize=8, va="center")
-                continue
-            values = [points.get(1), points.get(all_threads)]
-            present = [v for v in values if v is not None]
-            axes.plot([min(present), max(present)], [y, y], color=GRID, linewidth=2, zorder=1)
-            if values[1] is not None:
-                axes.plot([values[1]], [y], "o", color=SERIES[0], markersize=8,
-                          markeredgecolor=SURFACE, markeredgewidth=1.5, zorder=3,
-                          label=f"{all_threads} threads" if y == len(order) - 1 else None)
-            if values[0] is not None:  # a ring, so it stays visible over the other dot
-                axes.plot([values[0]], [y], "o", markerfacecolor="none", markersize=11,
-                          markeredgecolor=SERIES[1], markeredgewidth=2.2, zorder=4,
-                          label="1 thread" if y == len(order) - 1 else None)
-            best = min(present)
-            axes.annotate(f"{best:.2g} s", (best, y), xytext=(0, 9),
-                          textcoords="offset points", ha="center", fontsize=8, color=TEXT)
-        axes.set_xscale("log")
-        axes.set_title(descriptions[name], fontsize=10.5, pad=8)
-        axes.set_xlabel("Wall time (s, log scale)")
-        axes.grid(axis="y", visible=False)
-        axes.margins(x=0.25)
-    panels[0].set_yticks(range(len(order)))
-    panels[0].set_yticklabels(order)
-    panels[0].set_ylim(len(order) - 0.5, -0.7)
-    handles, labels = [], []
-    for axes in panels:
-        for handle, text in zip(*axes.get_legend_handles_labels()):
-            if text not in labels:
-                handles.append(handle)
-                labels.append(text)
-    figure.legend(handles, labels, loc="upper right", ncol=2, bbox_to_anchor=(0.99, 0.99))
-    figure.suptitle("The same workloads at each commit", x=0.01, ha="left",
-                    fontweight="bold", fontsize=13, color=TEXT)
-    footer(figure, rows, path)
-    figure.tight_layout(rect=(0, 0.04, 1, 0.94))
-    return save(figure, "history.png")
 
 
 def save(figure, name: str) -> Path:
@@ -343,7 +283,7 @@ def main() -> None:
     style()
 
     graphs = {"core": (gravity_vs_n, theta_tradeoff), "scaling": (thread_scaling,),
-              "scenarios": (scenarios,), "history": (history,)}
+              "scenarios": (scenarios,)}
     for suite, functions in graphs.items():
         path = getattr(args, suite) or newest(suite)
         if path is None:

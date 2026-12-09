@@ -15,11 +15,12 @@ Then:
 
     python benchmarks/run_benchmarks.py            # core suite (~3 minutes)
     python benchmarks/run_benchmarks.py --quick    # smaller sizes, a few seconds
-    python benchmarks/run_benchmarks.py --all      # every suite, then the graphs
+    python benchmarks/run_benchmarks.py --all      # every suite, then every graph
 
-Results go to benchmarks/results/<date>_<commit>_core.csv. --all also runs
-bench_scaling.py (threads), bench_scenarios.py (galaxy and tidal disruption runs) and
-bench_history.py (every commit), then plot_benchmarks.py.
+Results go to benchmarks/results/<date>_<commit>_core.csv. --all also runs the other
+suites (bench_scaling, bench_scenarios, bench_runtime, bench_threads, bench_schedules,
+bench_fragmentation), then plot_benchmarks.py, plot_parallel.py and
+presentation/scenario_runtime.py.
 """
 
 import argparse
@@ -42,7 +43,7 @@ def main() -> None:
     parser.add_argument("--quick", action="store_true",
                         help="Smaller particle counts and fewer repeats")
     parser.add_argument("--all", action="store_true",
-                        help="Also run the scaling, scenario and history suites, then plot")
+                        help="Also run every other suite, then make every graph")
     parser.add_argument("--output", type=Path,
                         help="CSV path (default: benchmarks/results/<date>_<commit>_core.csv)")
     args = parser.parse_args()
@@ -79,13 +80,14 @@ def main() -> None:
     if args.all:
         extra = ["--quick"] if args.quick else []
         build = ["--build-dir", str(args.build_dir)]
-        for script in ("bench_scaling.py", "bench_scenarios.py"):
+        for script in ("bench_scaling.py", "bench_scenarios.py", "bench_runtime.py",
+                       "bench_threads.py", "bench_schedules.py", "bench_fragmentation.py"):
             print(f"\n=== {script}", flush=True)
             subprocess.run([sys.executable, HERE / script, *build, *extra], check=True)
-        print("\n=== bench_history.py", flush=True)
-        subprocess.run([sys.executable, HERE / "bench_history.py", *extra], check=True)
-        print("\n=== plot_benchmarks.py", flush=True)
-        subprocess.run([sys.executable, HERE / "plot_benchmarks.py"], check=True)
+        for script in (HERE / "plot_benchmarks.py", HERE / "plot_parallel.py",
+                       ROOT / "presentation" / "scenario_runtime.py"):
+            print(f"\n=== {script.name}", flush=True)
+            subprocess.run([sys.executable, script], check=True)
 
 
 if __name__ == "__main__":
