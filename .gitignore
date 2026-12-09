@@ -7,3 +7,5 @@ tde.csv
 fig8.csv
 kepler.csv
 fragmentation.csvpresentation/videos/
+
+presentation/videos/*.mp4
