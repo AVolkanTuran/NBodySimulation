@@ -2,7 +2,7 @@
 
 ![Two galaxies colliding: 80,002 bodies, simulated with Barnes-Hut and OpenMP](docs/galaxy_collision.gif)
 
-*Two galaxies colliding (80,002 bodies), simulated with Barnes-Hut on all CPU cores.*
+_Two galaxies colliding (80,002 bodies), simulated with Barnes-Hut on all CPU cores._
 
 A 3D gravitational N-body simulation in C++, with collisions and a Pygame viewer.
 Gravity is computed either by direct summation or by the Barnes-Hut octree, both
@@ -72,28 +72,29 @@ CSV; it does not change the physics.
 In PowerShell, split long commands across lines with a backtick (`` ` ``) at the
 end of each line, not a backslash.
 
-| Option | Default | Meaning |
-| --- | --- | --- |
-| `--steps` | 10000 | Number of timesteps (positive integer) |
-| `--sample-every` | 10 | Write every Nth step to the CSV (positive integer) |
-| `--preset` | `default` | `default` (random collapsing cloud) or `solar-system` |
-| `--input` | | Read the starting bodies from a CSV file instead of a preset (see below) |
-| `--particles` | 1000 | Number of bodies in the `default` preset |
-| `--seed` | random | Seed for the `default` preset (0 to 4294967295); the seed used is printed |
-| `--density` | 300 | Density used to size bodies that don't give their own radius or density |
-| `--collisions` | `bounce` | `bounce`, `merge`, `sinks`, `fragment` (only black holes collide: they swallow bodies) or `none` (bodies pass through each other) |
-| `--e` | 1.0 | Coefficient of restitution for `bounce`: 1 = perfectly elastic, 0 = perfectly inelastic |
-| `--gravity` | `direct` | `direct` (exact, O(N²)) or `barnes-hut` (approximate, O(N log N)) |
-| `--theta` | 0.5 | Barnes-Hut opening angle in (0, 2]; smaller is more accurate and slower |
-| `--dt` | 0.001 | Timestep |
-| `--light-speed` | | Speed of light: black holes then use the Paczyński–Wiita potential (see [Tidal disruption](#tidal-disruption-a-star-torn-apart-by-a-black-hole)) |
-| `--softening` | 0.01 | Gravitational softening length ε: forces use (r² + ε²) so close passes stay finite |
-| `--diag-every` | 0 | Calculate the energy, momentum, and change in energy at every Nth step |
-| `--fragments` | 6 | Number of fragments per destroyed pair in a fragment setting collision |
-| `--frag-threshold` | 1.0 | The threshold multiplier of the binding energy for which if the impact energy is higher, the body will fragment |
-| `--frag-efficiency` | 0.5 | Fraction of impact energy that becomes fragment energy |
-| `--max-bodies` | 0 | Sets the maximum number of bodies that can exist at a time. If the number of bodies reaches this value, no more fragmentation will occur. At the default value (0), the maximum capacity is 4 times the number of initial bodies |
-| `--output` | | Trajectory file: CSV, or the compact binary format if the name ends in `.nbody` |
+| Option              | Default   | Meaning                                                                                                                                          |
+| ------------------- | --------- | ------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `--steps`           | 10000     | Number of timesteps (positive integer)                                                                                                           |
+| `--sample-every`    | 10        | Write every Nth step to the CSV (positive integer)                                                                                               |
+| `--preset`          | `default` | `default` (random collapsing cloud) or `solar-system`                                                                                            |
+| `--input`           |           | Read the starting bodies from a CSV file instead of a preset (see below)                                                                         |
+| `--particles`       | 1000      | Number of bodies in the `default` preset                                                                                                         |
+| `--seed`            | random    | Seed for the `default` preset (0 to 4294967295); the seed used is printed                                                                        |
+| `--density`         | 300       | Density used to size bodies that don't give their own radius or density                                                                          |
+| `--collisions`      | `bounce`  | `bounce`, `merge`, `fragment`, `sinks` (only black holes swallow bodies) or `none` (bodies pass through each other)                              |
+| `--e`               | 1.0       | Coefficient of restitution for `bounce`: 1 = perfectly elastic, 0 = perfectly inelastic                                                          |
+| `--gravity`         | `direct`  | `direct` (exact, O(N²)) or `barnes-hut` (approximate, O(N log N))                                                                                |
+| `--theta`           | 0.5       | Barnes-Hut opening angle in (0, 2]; smaller is more accurate and slower                                                                          |
+| `--dt`              | 0.001     | Timestep                                                                                                                                         |
+| `--light-speed`     |           | Speed of light: black holes then use the Paczyński–Wiita potential (see [Tidal disruption](#tidal-disruption-a-star-torn-apart-by-a-black-hole)) |
+| `--softening`       | 0.01      | Gravitational softening length ε: forces use (r² + ε²) so close passes stay finite                                                               |
+| `--diag-every`      | 0         | Every Nth step, print total energy, relative energy drift (dE/E0), and momentum and angular momentum magnitudes. 0 = off                         |
+| `--fragments`       | 6         | Pieces per destroyed pair (`fragment` mode, at least 2)                                                                                          |
+| `--frag-threshold`  | 1.0       | A pair shatters when impact energy ≥ this × binding energy                                                                                       |
+| `--frag-efficiency` | 0.5       | Fraction of impact energy that becomes fragment motion (0 to 1]                                                                                  |
+| `--frag-min-mass`   | 3e-10     | Bodies lighter than this never shatter (they bounce instead). 0 = off                                                                            |
+| `--max-bodies`      | 0         | Maximum number of bodies alive at once in `fragment` mode. 0 = 4× the initial count. No more shattering once it's reached                        |
+| `--output`          |           | Trajectory file: CSV, or the compact binary format if the name ends in `.nbody`                                                                  |
 
 Output includes the initial state, each sampled state, and the final state even
 when the sampling interval does not divide the step count. The timestep is
@@ -107,7 +108,7 @@ to get byte-identical runs, regardless of the number of threads.
 plane. Each body's size comes from a `radius` column, a `density` column, or
 otherwise `--density`. An optional `type` column marks each body as `star`
 (the default), `bh` (black hole) or `dark` (dark matter); dark matter is only
-drawn differently. A mass of 0 makes a massless *test particle*: it feels
+drawn differently. A mass of 0 makes a massless _test particle_: it feels
 gravity but exerts none, so it costs nothing as a source (this needs
 `--collisions sinks` or `none`). Blank lines and lines starting with `#` are
 ignored, and bodies get IDs 0, 1, 2, ... in file order. Coordinates are used as given (no
@@ -163,10 +164,10 @@ center of mass; otherwise it is opened and its 8 children are checked. With
 construction is serial; the force calculation is parallel. Measured on a
 32-thread machine with the 3D default preset:
 
-| Bodies | Direct | Barnes-Hut θ = 0.5 | Barnes-Hut θ = 0.8 |
-| --- | --- | --- | --- |
-| 1,000 | ~0.5 ms/step | ~0.8 ms/step (0.5% error) | ~0.4 ms/step (2% error) |
-| 20,000 | ~150 ms/step | ~38 ms/step (0.5% error) | ~13 ms/step (2% error) |
+| Bodies | Direct       | Barnes-Hut θ = 0.5        | Barnes-Hut θ = 0.8      |
+| ------ | ------------ | ------------------------- | ----------------------- |
+| 1,000  | ~0.5 ms/step | ~0.8 ms/step (0.5% error) | ~0.4 ms/step (2% error) |
+| 20,000 | ~150 ms/step | ~38 ms/step (0.5% error)  | ~13 ms/step (2% error)  |
 
 Errors are the RMS force error against direct summation. Barnes-Hut only pays
 off above a few thousand bodies, and its advantage grows with N; use `direct`
@@ -284,7 +285,7 @@ a supermassive black hole on a parabolic orbit. The star is a self-gravitating
 ball of particles (an equilibrium Plummer sphere of mass 1 and radius 1). If it
 passes inside the tidal radius
 
-  r_t = R_star · (M_bh / m_star)^(1/3)
+r_t = R_star · (M_bh / m_star)^(1/3)
 
 the black hole's tide, the difference in its pull across the star, beats the
 star's own gravity and stretches it into a long thin stream. Roughly half the
@@ -356,23 +357,23 @@ The viewer replays the C++ results; it does not recompute gravity in Python.
 Playback follows recorded simulation timestamps, independently of the render
 rate (capped at 60 FPS). The CSV is loaded into memory before playback.
 
-| Control | Action |
-| --- | --- |
-| Space | Pause/resume |
-| Right arrow | Pause and advance one recorded frame |
-| R | Restart and reset the camera/trails (preserves pause state) |
-| T | Toggle the last 80 recorded positions as trails |
-| S | Toggle true physical sizes / fixed-size markers |
-| V | Reset the camera angle |
-| G | Toggle glow mode (density image) / individual dots |
-| D | Show/hide dark matter (only for files that contain some) |
-| B | Follow the heaviest black hole (also `--follow-black-hole`); panning stops following |
-| F | Re-enable automatic camera fitting |
-| Left-drag | Rotate the camera around the scene |
-| Right-drag (or middle-drag) | Pan; disable automatic fitting |
-| Mouse wheel | Zoom at the cursor; disable automatic fitting |
-| + / - | Double/halve playback speed |
-| Escape | Quit |
+| Control                     | Action                                                                               |
+| --------------------------- | ------------------------------------------------------------------------------------ |
+| Space                       | Pause/resume                                                                         |
+| Right arrow                 | Pause and advance one recorded frame                                                 |
+| R                           | Restart and reset the camera/trails (preserves pause state)                          |
+| T                           | Toggle the last 80 recorded positions as trails                                      |
+| S                           | Toggle true physical sizes / fixed-size markers                                      |
+| V                           | Reset the camera angle                                                               |
+| G                           | Toggle glow mode (density image) / individual dots                                   |
+| D                           | Show/hide dark matter (only for files that contain some)                             |
+| B                           | Follow the heaviest black hole (also `--follow-black-hole`); panning stops following |
+| F                           | Re-enable automatic camera fitting                                                   |
+| Left-drag                   | Rotate the camera around the scene                                                   |
+| Right-drag (or middle-drag) | Pan; disable automatic fitting                                                       |
+| Mouse wheel                 | Zoom at the cursor; disable automatic fitting                                        |
+| + / -                       | Double/halve playback speed                                                          |
+| Escape                      | Quit                                                                                 |
 
 The viewer uses a perspective camera that orbits the scene: nearer bodies are
 drawn larger and on top of farther ones, and an x/y/z indicator in the corner
@@ -420,11 +421,11 @@ CSV is convenient for small runs but far too big for galaxies (80,000 bodies ×
 350 frames is 28 million rows). An `--output` name ending in `.nbody` writes a
 compact binary file instead (24 bytes per body per frame, all little-endian):
 
-| Part | Layout |
-| --- | --- |
+| Part                   | Layout                                                                                                                                           |
+| ---------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------ |
 | File header (32 bytes) | `char[8]` "NBODYBIN", `uint32` version (1), `uint32` body count N, `uint32` record size (24), `uint32` frame header size (16), `uint64` reserved |
-| Each frame | `int64` step, `float64` time, then N records |
-| Record k (body ID k) | `float32` x, y, z, mass, radius; `int8` type (−1 once the body has been swallowed or merged away); 3 padding bytes |
+| Each frame             | `int64` step, `float64` time, then N records                                                                                                     |
+| Record k (body ID k)   | `float32` x, y, z, mass, radius; `int8` type (−1 once the body has been swallowed or merged away); 3 padding bytes                               |
 
 Every frame is the same size, so the viewer memory-maps the file and only reads
 the frames it draws; even multi-gigabyte files open instantly. With numpy:
@@ -456,18 +457,18 @@ python benchmarks/run_benchmarks.py --all
 `benchmarks/results/<date>_<commit>_<suite>.csv`, then a plot script draws the
 newest results file of each suite.
 
-| Plot | Measure with | Then draw with |
-| --- | --- | --- |
-| `benchmarks/plots/gravity_vs_n.png`: direct vs Barnes-Hut vs collisions as N grows | `python benchmarks/run_benchmarks.py` | `python benchmarks/plot_benchmarks.py` |
-| `benchmarks/plots/theta_tradeoff.png`: speed vs accuracy for each θ | (same as above) | `python benchmarks/plot_benchmarks.py` |
-| `benchmarks/plots/thread_scaling.png`: speedup vs number of threads | `python benchmarks/bench_scaling.py` | `python benchmarks/plot_benchmarks.py` |
-| `benchmarks/plots/scenarios.png`: each scenario, 1 thread vs all | `python benchmarks/bench_scenarios.py` | `python benchmarks/plot_benchmarks.py` |
-| `benchmarks/plots/thread_phases.png`: speedup of each phase of a step | `python benchmarks/bench_threads.py` | `python benchmarks/plot_parallel.py` |
-| `benchmarks/plots/schedules.png`: OpenMP loop schedules for the tree walk | `python benchmarks/bench_schedules.py` | `python benchmarks/plot_parallel.py` |
-| `benchmarks/plots/fragmentation.png`: cost of each collision mode | `python benchmarks/bench_fragmentation.py` | `python benchmarks/plot_parallel.py` |
-| `presentation/scenario_runtime.png`: direct vs Barnes-Hut, per step and full run | `python benchmarks/bench_runtime.py` | `python presentation/scenario_runtime.py` |
-| `presentation/barnes_hut_diagram.png`: 2D Barnes-Hut explained | (no measurement) | `python presentation/barnes_hut_diagram.py` |
-| `presentation/octree_diagram.png`: 3D Barnes-Hut explained | (no measurement) | `python presentation/octree_diagram.py` |
+| Plot                                                                               | Measure with                               | Then draw with                              |
+| ---------------------------------------------------------------------------------- | ------------------------------------------ | ------------------------------------------- |
+| `benchmarks/plots/gravity_vs_n.png`: direct vs Barnes-Hut vs collisions as N grows | `python benchmarks/run_benchmarks.py`      | `python benchmarks/plot_benchmarks.py`      |
+| `benchmarks/plots/theta_tradeoff.png`: speed vs accuracy for each θ                | (same as above)                            | `python benchmarks/plot_benchmarks.py`      |
+| `benchmarks/plots/thread_scaling.png`: speedup vs number of threads                | `python benchmarks/bench_scaling.py`       | `python benchmarks/plot_benchmarks.py`      |
+| `benchmarks/plots/scenarios.png`: each scenario, 1 thread vs all                   | `python benchmarks/bench_scenarios.py`     | `python benchmarks/plot_benchmarks.py`      |
+| `benchmarks/plots/thread_phases.png`: speedup of each phase of a step              | `python benchmarks/bench_threads.py`       | `python benchmarks/plot_parallel.py`        |
+| `benchmarks/plots/schedules.png`: OpenMP loop schedules for the tree walk          | `python benchmarks/bench_schedules.py`     | `python benchmarks/plot_parallel.py`        |
+| `benchmarks/plots/fragmentation.png`: cost of each collision mode                  | `python benchmarks/bench_fragmentation.py` | `python benchmarks/plot_parallel.py`        |
+| `presentation/scenario_runtime.png`: direct vs Barnes-Hut, per step and full run   | `python benchmarks/bench_runtime.py`       | `python presentation/scenario_runtime.py`   |
+| `presentation/barnes_hut_diagram.png`: 2D Barnes-Hut explained                     | (no measurement)                           | `python presentation/barnes_hut_diagram.py` |
+| `presentation/octree_diagram.png`: 3D Barnes-Hut explained                         | (no measurement)                           | `python presentation/octree_diagram.py`     |
 
 Every results row records the commit, CPU and thread count, so results from
 different machines can be compared. To plot an older file, pass it explicitly, e.g.
